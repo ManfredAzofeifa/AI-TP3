@@ -1,4 +1,4 @@
-# Compilación del informe: `latexmk` desde docs/report/ genera main.pdf con pdfLaTeX y biber.
+# Compilación del informe: `latexmk` desde esta carpeta genera main.pdf con pdfLaTeX y biber.
 $pdf_mode = 1;
 $bibtex_use = 2;
 @default_files = ('main.tex');

@@ -71,7 +71,7 @@ de Friedman, la $W$ de Kendall y los pares de Wilcoxon. Sus 13 pruebas pasan:
 \subsection{Resultados}
 
 La \cref{tab:s4-4-resultados} resume las 10 particiones y la \cref{tab:s4-4-pruebas}, las pruebas
-estadísticas. El experimento completo tardó 42~s, más 0.39~s de preprocesamiento por partición.
+estadísticas. El experimento completo tardó 42~s, más 0.33~s de preprocesamiento por partición.
 
 \begin{table}[H]
   \centering
@@ -93,9 +93,9 @@ estadísticas. El experimento completo tardó 42~s, más 0.39~s de preprocesamie
     Varianza máxima / mediana & 1\,798 & 3\,083 & 35\,230 \\
     Varianza incorrectas / correctas & 2.09 & 2.78 & 3.46 \\
     \midrule
-    Tiempo de entrenamiento  & $0.778 \pm 0.041$ & $0.973 \pm 0.059$ & $1.892 \pm 0.010$ \\
-    Tiempo de evaluación     & $0.011 \pm 0.003$ & $0.022 \pm 0.002$ & $0.148 \pm 0.010$ \\
-    Tiempo total             & $0.791 \pm 0.041$ & $0.997 \pm 0.061$ & $2.042 \pm 0.016$ \\
+    Tiempo de entrenamiento  & $0.761 \pm 0.012$ & $0.974 \pm 0.034$ & $1.902 \pm 0.011$ \\
+    Tiempo de evaluación     & $0.010 \pm 0.003$ & $0.021 \pm 0.001$ & $0.138 \pm 0.007$ \\
+    Tiempo total             & $0.773 \pm 0.012$ & $0.996 \pm 0.034$ & $2.041 \pm 0.015$ \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -126,9 +126,9 @@ estadísticas. El experimento completo tardó 42~s, más 0.39~s de preprocesamie
       & & 100 frente a 1000 & $0.0475$ & 0.193 \\
     \midrule
     Tiempo total & $\chi^2_F = 20.00$, $p = 4.5 \cdot 10^{-5}$, $W = 1$
-      & 10 frente a 100   & $-0.199$ & 0.006 \\
-      & & 10 frente a 1000  & $-1.249$ & 0.006 \\
-      & & 100 frente a 1000 & $-1.063$ & 0.006 \\
+      & 10 frente a 100   & $-0.214$ & 0.006 \\
+      & & 10 frente a 1000  & $-1.263$ & 0.006 \\
+      & & 100 frente a 1000 & $-1.045$ & 0.006 \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -194,11 +194,11 @@ que no es comparable entre configuraciones sin normalizarla.
 
 \paragraph{Tiempo de ejecución.} El entrenamiento domina el tiempo total (\cref{fig:s4-4-tiempos}). La
 evaluación crece con $N$, porque calcula $N$ puntajes por cada una de las 77\,302 observaciones de prueba,
-y el ECE tarda entre 1.5 y 2~ms. El orden $N = 10 < N = 100 < N = 1000$ se repite en todas las particiones
+y el ECE tarda unos 1.5~ms. El orden $N = 10 < N = 100 < N = 1000$ se repite en todas las particiones
 ($W = 1$). El entrenamiento no crece en proporción a $N$, porque cada fila entra en un solo ajuste, pero
 en cada ajuste \cod{lstsq} paga además un costo que depende solo del número de pesos (la SVD de una matriz
 de a lo sumo unos $197 \times 197$). Ese costo se repite $N$ veces, lo que es coherente con que $N = 1000$
-tarde 2.4 veces más que $N = 10$ en entrenar. En una ejecución anterior en Linux (Intel Core i3-1115G4,
+tarde 2.5 veces más que $N = 10$ en entrenar. En una ejecución anterior en Linux (Intel Core i3-1115G4,
 OpenBLAS), $N = 100$ fue algo más rápido que $N = 10$ (1.35 frente a 1.51~s en total) y $N = 1000$ tardó
 3.29~s: los tiempos absolutos y el orden entre $N = 10$ y $N = 100$ dependen de la máquina, pero en las dos
 ejecuciones $N = 1000$ fue el más lento.
