@@ -1,0 +1,35 @@
+\section{Introducción}
+\label{sec:introduccion}
+
+Este trabajo implementa y evalúa un perceptrón de tres capas, siguiendo el enunciado del curso
+\cite{enunciado}. El informe sigue el orden de sus cuatro apartados:
+
+\begin{enumerate}
+  \item la clase \cod{Multilayer_perceptron}, con propagación hacia adelante, retropropagación de los
+    deltas y descenso del gradiente adaptativo con momentum (\cref{sec:perceptron});
+  \item la clasificación de la función XOR (\cref{sec:xor});
+  \item un clasificador de datos en $\mathbb R^2$, linealmente separables y no separables, con cuatro
+    configuraciones de la red (\cref{sec:r2});
+  \item un detector de ataques sobre UNSW-NB15: preparación de los datos (\cref{sec:datos}), comparación
+    con y sin normalización L2 (\cref{sec:l2}), ensamble de mínimos cuadrados para cuantificar la
+    incertidumbre (\cref{sec:ensamble}), error de calibración esperado (\cref{sec:ece}) y evaluación de
+    ensambles de distinto tamaño (\cref{sec:evaluacion}).
+\end{enumerate}
+
+Cada función se describe en términos generales y se acompaña de sus pruebas unitarias, como pide el
+enunciado para la documentación externa. Las pruebas se diseñaron con valores calculables a mano o con
+una implementación independiente; para comprobar que detectan errores, en cada sección se introdujeron
+errores a propósito en el código, uno por vez, y cada uno hizo fallar al menos una prueba.
+
+\paragraph{Notebook y reproducibilidad.} Todo el código, las pruebas, los experimentos y su discusión
+están en un único notebook de Jupyter, \cod{notebooks/tp3_redes_neuronales.ipynb}, que acompaña a este
+informe. La red y las métricas se implementaron con NumPy; scikit-learn se usa solo para generar los datos
+de $\mathbb R^2$, partir los conjuntos y comprobar algunas pruebas, y SciPy para las pruebas estadísticas.
+El entorno está fijado: Python 3.15.0, NumPy 2.5.5, pandas 3.1.1, SciPy 1.18.1, scikit-learn 1.9.1 y
+Matplotlib 3.11.2. Cada sección crea su propio generador aleatorio a partir de una semilla fija, de modo
+que sus resultados no dependen de lo que se ejecutó antes.
+
+Todas las cifras, tablas y figuras de este informe salen de una única ejecución completa del notebook
+desde un kernel limpio, hecha el 28 de noviembre de 2026 en un Apple M2 Pro con macOS (arm64), que tardó
+unos \TiempoNotebook{} minutos. Los resultados de las secciones~\ref{sec:xor} y~\ref{sec:r2}, y los de la
+\cref{sec:evaluacion} salvo los tiempos, coinciden con ejecuciones previas en Linux.

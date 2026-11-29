@@ -1,0 +1,186 @@
+\section{Perceptrón de tres capas}
+\label{sec:perceptron}
+
+\subsection{La clase \texttt{Multilayer\_perceptron}}
+
+La red tiene $D$ neuronas de entrada, $M$ ocultas con tangente hiperbólica y $K$ de salida con softmax.
+La \cref{tab:mlp-metodos} resume sus métodos. Además de los argumentos de la firma impresa,
+\cod{__init__} recibe \cod{gamma}, que la lista de argumentos del enunciado sí incluye, y una semilla
+para que la inicialización sea reproducible.
+
+\begin{table}[H]
+  \centering
+  \caption{Métodos de \texttt{Multilayer\_perceptron}.}
+  \label{tab:mlp-metodos}
+  \small
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.36\linewidth}X@{}}
+    \toprule
+    Método & Qué hace \\
+    \midrule
+    \cod{__init__(neurons_per_layer, alpha, max_weights, gamma=0, seed=None)} &
+      Guarda $[D, M, K]$, $\alpha$, $\gamma$ y \maxw{}, e inicializa los pesos de forma uniforme en
+      $[-\maxw, \maxw]$ con un generador propio. \\
+    \cod{forward(X)} &
+      Propagación hacia adelante de la matriz $X$ ($n \times D$, una observación por fila); devuelve la
+      salida $n \times K$ y guarda los pesos netos y las salidas de cada capa. \\
+    \cod{backpropagate_deltas(X, T)} &
+      Calcula los deltas de las dos capas y, con ellos, el gradiente del error respecto de cada matriz
+      de pesos. \\
+    \cod{update_weights(X, T)} &
+      Actualiza ambas matrices con AdaGrad y momentum y recorta los pesos a $\pm\maxw$. \\
+    \cod{train_mlp(num_epochs, X, T, alpha, gamma, X_val, T_val)} &
+      Repite \cod{update_weights} en lote completo y registra el error de entrenamiento, y el de
+      validación si se da, después de cada época. \\
+    \cod{get_error(X, T)} & Error cuadrático medio sobre las $n$ observaciones y las $K$ salidas. \\
+    \cod{predict(X)} & Etiquetas: argmax de la salida si $K \ge 2$ y umbral 0.5 si $K = 1$. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\paragraph{Representación matricial.} Como en el material del curso, el sesgo es la fila 0 de cada matriz
+de pesos y cada capa recibe una entrada constante igual a 1: $W_o$ es $(D+1) \times M$ y $W_s$ es
+$(M+1) \times K$. Los objetivos $T$ forman una matriz $n \times K$: one-hot si $K \ge 2$ y una columna con
+$1$ para la clase positiva si $K = 1$.
+
+\paragraph{Salida con $K = 1$.} Una softmax de una sola componente vale siempre 1 y su derivada es 0, así
+que la red no aprendería. Con $K = 1$ la salida es la primera componente de $\softmax([p, 0])$, que sigue
+siendo una softmax y es igual a la sigmoide:
+\begin{equation}
+  \softmax([p, 0])_1 = \frac{e^{p}}{e^{p} + e^{0}} = \frac{1}{1 + e^{-p}} = \sigma(p).
+\end{equation}
+El docente indicó que una salida constante igual a 1 también era aceptable; se eligió esta forma porque
+permite entrenar las redes de la \cref{sec:r2} y la \cref{sec:l2}.
+
+\subsection{Propagación, deltas y AdaGrad con momentum}
+
+\paragraph{Propagación hacia adelante.} Con $\tilde X = [\mathbf 1, X]$, de $n \times (D+1)$:
+\begin{equation}
+  A_o = \tilde X W_o, \quad Y_o = \tanh(A_o), \quad \tilde Y_o = [\mathbf 1, Y_o], \quad
+  A_s = \tilde Y_o W_s, \quad Y_s = \softmax(A_s),
+\end{equation}
+donde la softmax se aplica por fila, $y_{ik} = e^{a_{ik}} / \sum_j e^{a_{ij}}$. Antes de exponenciar se
+resta el máximo de cada fila, lo que no cambia el resultado y evita desbordamientos.
+
+\paragraph{Error.} \cod{get_error} es el error cuadrático medio sobre las $n$ observaciones y las $K$
+salidas:
+\begin{equation}
+  E = \frac{1}{nK} \sum_{i=1}^{n} \sum_{k=1}^{K} (y_{ik} - t_{ik})^2, \qquad
+  e_{ik} = \frac{\partial E}{\partial y_{ik}} = \frac{2}{nK}\,(y_{ik} - t_{ik}).
+\end{equation}
+Los deltas calculan el gradiente exacto de este $E$, sin el factor $\tfrac12$ que suele agregarse, para
+que la prueba de gradiente numérico pueda compararlos directamente con \cod{get_error}. Como AdaGrad
+divide cada paso entre la raíz de los gradientes acumulados, un factor constante en el error casi no cambia
+el entrenamiento.
+
+\paragraph{Delta de salida.} Con $\delta^s_{ij} = \partial E / \partial a^s_{ij}$ y el jacobiano de la
+softmax, $\partial y_{ik} / \partial a_{ij} = y_{ik}(\mathbb 1[k = j] - y_{ij})$, la regla de la cadena da
+\begin{equation}
+  \delta^s_{ij} = \sum_{k=1}^{K} e_{ik}\, y_{ik}\,(\mathbb 1[k = j] - y_{ij})
+  = y_{ij}\Big(e_{ij} - \sum_{k=1}^{K} e_{ik}\, y_{ik}\Big).
+\end{equation}
+Como $\sum_j y_{ij} = 1$, cada fila de $\delta^s$ suma cero. Con $K = 1$, la misma fórmula con
+$e = [e_i, 0]$ e $y = [y_i, 1 - y_i]$ da $\delta^s_i = e_i\, y_i (1 - y_i)$, la forma del delta con
+sigmoide del material del curso.
+
+\paragraph{Delta de la capa oculta y gradientes.} El delta se retropropaga por $W_s$ sin la fila del sesgo,
+y la derivada de la tangente hiperbólica es $1 - \tanh^2$:
+\begin{equation}
+  \delta^o = (1 - Y_o \odot Y_o) \odot \big(\delta^s\, W_s[1{:}, :]^\top\big), \qquad
+  \nabla_{W_s} E = \tilde Y_o^\top\, \delta^s, \qquad \nabla_{W_o} E = \tilde X^\top\, \delta^o.
+\end{equation}
+
+\paragraph{AdaGrad con momentum.} En cada época, con todo el lote y para cada matriz de pesos $W$ con
+gradiente $g$:
+\begin{equation}
+  G \leftarrow G + g \odot g, \qquad v \leftarrow \gamma\, v + \frac{\alpha\, g}{\sqrt{G} + \varepsilon},
+  \qquad W \leftarrow W - v,
+\end{equation}
+y después $W$ se recorta a $[-\maxw, \maxw]$. Con $\gamma = 0$ queda AdaGrad puro \cite{duchi2011}. $G$ y
+$v$ empiezan en cero y se conservan entre llamadas a \cod{train_mlp}. Se usa $\varepsilon = 10^{-8}$, del
+mismo orden que el $\delta \approx 10^{-7}$ de Goodfellow et al.\ \cite[alg.~8.4]{goodfellow2016}; solo
+evita dividir entre cero mientras $G$ es 0. Como $G$ incluye $g^2$, $|g| / \sqrt G \le 1$: sin momentum,
+ningún peso se mueve más de $\alpha$ por época, y en el primer paso cada peso se mueve casi exactamente
+$\alpha \operatorname{sign}(g)$.
+
+\paragraph{Recorte y momentum.} El recorte actúa sobre $W$ después del paso y no modifica $v$. Si el
+gradiente empuja un peso contra el límite durante varias épocas, el peso queda en $\pm\maxw$ pero $v$
+sigue acumulando pasos en esa dirección, hasta unas $1/(1 - \gamma) = 10$ veces el paso de una época con
+$\gamma = 0.9$. Cuando el gradiente se invierte, $v$ tarda varias épocas en cambiar de signo y el peso sigue
+en el límite: en un peso aislado con $\alpha = 0.1$, $\gamma = 0.9$ y 15 épocas de empuje, quedó 7 épocas
+más en el borde. Con $\gamma = 0$ no hay retraso. Se conservó este comportamiento, que es el de recortar
+después de actualizar; una prueba lo fija y la \cref{sec:l2} mide qué fracción de los pesos termina en el
+límite.
+
+\paragraph{Qué cambia respecto de la retropropagación vista en clase.}
+\begin{enumerate}
+  \item El delta de salida usa el jacobiano completo de la softmax, porque cada salida depende de todos
+    los netos de su fila; la derivada $y(1-y)$ de la sigmoide solo reaparece con $K = 1$.
+  \item La capa oculta usa tangente hiperbólica, con derivada $1 - y^2$ en lugar de $y(1-y)$.
+  \item El gradiente acumula las $n$ observaciones con el factor $2/(nK)$ y los pesos se actualizan una
+    vez por época (lote completo).
+  \item El paso fijo $W \leftarrow W - \alpha \nabla E$ se reemplaza por un paso propio de cada peso,
+    $\alpha / (\sqrt{G} + \varepsilon)$, que disminuye en los pesos con gradientes históricos grandes, y el
+    momentum suma una fracción del paso anterior.
+  \item Después de cada actualización, los pesos se limitan a $\pm\maxw$.
+\end{enumerate}
+
+\subsection{Pruebas unitarias}
+
+Las 21 pruebas de la \cref{tab:s1-pruebas} usan redes pequeñas y valores calculables a mano. La prueba
+central compara el gradiente de \cod{backpropagate_deltas} con un gradiente numérico de \cod{get_error}
+por diferencias centrales, $(E(w + h) - E(w - h)) / 2h$ con $h = 10^{-6}$, peso por peso. Se comprobó que
+fallan si se introducen ocho errores: delta de salida sin el jacobiano, derivada de la sigmoide en la capa
+oculta, otra escala del error, sin momentum, sin acumular $G$, sin recorte, retropropagación por la fila del
+sesgo y umbral estricto en \cod{predict}.
+
+\begin{table}[H]
+  \centering
+  \caption{Pruebas unitarias de la red (21 en total).}
+  \label{tab:s1-pruebas}
+  \small
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.2\linewidth}
+      >{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    Función & Prueba & Resultado esperado \\
+    \midrule
+    \cod{__init__} & Red $[3, 5, 2]$ con \maxw{} $= 0.5$ & $W_o$ de $4 \times 5$, $W_s$ de $6 \times 2$, pesos en
+      $[-0.5, 0.5]$, $G = v = 0$ \\
+      & Misma semilla y semilla distinta & Pesos iguales y distintos \\
+      & Argumentos inválidos & \cod{ValueError} \\
+    \cod{forward} & Red $[1, 1, 2]$ con pesos fijados y $x = 2$ & Netos, salidas y softmax calculados a mano \\
+      & Red $[4, 6, 3]$ con entradas grandes & Salida finita y filas que suman 1 \\
+      & $K = 1$ & Salida igual a $\sigma(A_s)$ \\
+      & $X$ con columnas de más & \cod{ValueError} \\
+    \cod{backpropagate_deltas} & Gradiente numérico con $K = 3$ y con $K = 1$ & Coincide con el analítico
+      (tolerancia relativa $10^{-5}$) \\
+      & Formas de los deltas & $\delta^o$ de $n \times M$, $\delta^s$ de $n \times K$, filas de $\delta^s$
+      que suman 0 \\
+    \cod{update_weights} & Primer paso con $\gamma = 0$ & $\Delta W \approx -\alpha \operatorname{sign}(g)$ \\
+      & Dos pasos con $\gamma = 0.9$ & $G = g_1^2 + g_2^2$ y $v_2 = \gamma v_1 + \alpha g_2 / (\sqrt G +
+      \varepsilon)$ \\
+      & $\alpha = 5$ con \maxw{} $= 0.3$ & Ningún peso sale de $\pm 0.3$ y alguno queda en el borde \\
+      & Peso empujado 15 épocas contra $+1$ y luego con el gradiente invertido & Con $\gamma = 0.9$ sigue en
+      el límite 3 épocas después; con $\gamma = 0$ sale en el primer paso \\
+    \cod{get_error} & Pesos en cero (salida uniforme) & 0.25 con $K = 1$ y $K = 2$;
+      $(0.75^2 + 3 \cdot 0.25^2)/4$ con $K = 4$ \\
+      & Datos aleatorios con $K = 3$ & $\sum (y - t)^2 / (nK)$ \\
+      & $T$ con forma incorrecta & \cod{ValueError} \\
+    \cod{train_mlp} & Dos nubes separables, 100 épocas, con validación & Error final menor que el 10~\% del
+      inicial y validación bien clasificada \\
+      & 10 épocas seguidas frente a 4 + 6 & Mismos pesos y errores ($G$ y $v$ se conservan) \\
+    \cod{predict} & $K = 1$ con $p = 5 \tanh(x)$ & Etiquetas $[0, 0, 1, 1]$ para $x = -2, -0.1, 0, 0.3$ \\
+      & $K = 3$ con pesos fijados & Argmax $[0, 1, 2]$ \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+La \cref{fig:s1-captura} muestra la salida de las pruebas en PyCharm, como pide el enunciado para la prueba
+de entrenamiento: las dos pruebas de \cod{TestMLPTrain} pasan y las 21 terminan sin fallos.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\linewidth]{s1_pruebas_pycharm.png}
+  \caption{Final de la salida de las pruebas de la red en PyCharm, con las dos pruebas de
+    \texttt{train\_mlp} (\texttt{TestMLPTrain}).}
+  \label{fig:s1-captura}
+\end{figure}

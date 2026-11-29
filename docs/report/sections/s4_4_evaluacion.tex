@@ -1,0 +1,217 @@
+\section{Evaluación de ensambles: ECE y tiempo de ejecución}
+\label{sec:evaluacion}
+
+\subsection{Protocolo}
+
+El enunciado pide medir el ECE y el tiempo de ejecución de ensambles de $N \in \{10, 100, 1000\}$
+miembros, entrenados con el 70~\% de los datos y evaluados con el 30~\% restante en 10 particiones,
+reportar la media y la desviación estándar del ECE de cada configuración y aplicar una prueba estadística.
+La \cref{tab:s4-4-protocolo} resume las decisiones que el enunciado no fija.
+
+\begin{table}[H]
+  \centering
+  \caption{Protocolo de la evaluación de ensambles.}
+  \label{tab:s4-4-protocolo}
+  \small
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.17\linewidth}X@{}}
+    \toprule
+    Aspecto & Decisión \\
+    \midrule
+    Particiones & Las 10 particiones 70/30 de la \cref{sec:datos} (semillas 4500 a 4509), sin L2. \\
+    Configuraciones & $N \in \{10, 100, 1000\}$. En cada partición, las tres usan los mismos datos y la
+      misma semilla para repartir las filas: 30 combinaciones, emparejadas por partición. \\
+    ECE (principal) & Confianza $1 - u_{\text{norm}}$, con la varianza normalizada min-max al rango del
+      30~\% de prueba, 10 cubetas y las predicciones del signo del puntaje medio. \\
+    Sensibilidad & El mismo ECE con el rango de normalización recortado al percentil 99 de la varianza de
+      prueba: el 1~\% más incierto recibe confianza 0. No usa las etiquetas. \\
+    Complementos & Correlación de Pearson entre varianza y acierto, tasa de aciertos y varianza media de
+      las predicciones correctas e incorrectas. \\
+    Tiempo & Reloj de pared de tres etapas: entrenar (\cod{train_ensemble} sobre el 70~\%), evaluar
+      (\cod{run_ensemble_uq} sobre el 30~\%) y calcular el ECE; el total es la suma. No incluye la carga ni
+      el preprocesamiento, iguales para los tres $N$. Antes de medir se entrena un ensamble pequeño para
+      que la inicialización de BLAS no recaiga en la primera configuración, y en cada partición el orden
+      de los tres $N$ se sortea. \\
+    Prueba & Friedman sobre 10 bloques (particiones) por 3 configuraciones, nivel 0.05; por pares,
+      Wilcoxon de rangos con signo bilateral con la corrección de Holm, y la $W$ de Kendall como tamaño del
+      efecto. La misma prueba se aplica como complemento al ECE recortado, a la correlación y al tiempo
+      total. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\paragraph{Por qué Friedman.} El enunciado pide «aplicar una prueba estadística» sin completar la frase;
+se interpretó que debe determinar si hay una diferencia significativa de ECE entre las tres
+configuraciones. Como se evalúan sobre las mismas 10 particiones, las mediciones están emparejadas.
+Friedman \cite{friedman1937} es la prueba no paramétrica para comparar $k \ge 3$ tratamientos medidos en
+los mismos bloques, y Demšar \cite{demsar2006} la recomienda para comparar clasificadores sobre varios
+conjuntos de datos. No supone normalidad, que no se puede comprobar con 10 valores por grupo, y extiende
+a tres grupos la prueba de Wilcoxon de la \cref{sec:l2}. Con 10 bloques, la menor $p$ exacta de Wilcoxon
+es $2/2^{10} \approx 0.002$, así que un par puede ser significativo aun después de la corrección de Holm
+\cite{holm1979}, que en el peor caso multiplica esa $p$ por 3. La $W$ de Kendall
+\cite{kendall1939}, $W = \chi^2_F / (n(k - 1))$, vale 0 si los bloques no coinciden en el orden de las
+configuraciones y 1 si todos las ordenan igual.
+
+\paragraph{Funciones y pruebas.} \cod{s4_4_evaluar_ensamble} entrena, evalúa y calcula el ECE de un
+ensamble midiendo cada etapa; \cod{s4_4_holm} aplica la corrección de Holm y \cod{s4_4_comparar}, la prueba
+de Friedman, la $W$ de Kendall y los pares de Wilcoxon. Sus 13 pruebas pasan:
+\begin{itemize}
+  \item \cod{s4_4_evaluar_ensamble}: en dos nubes gaussianas que se solapan un poco, con $N = 5$, las
+    métricas coinciden con llamar a mano a las funciones de las \cref{sec:ensamble,sec:ece} y el total es
+    la suma de los tiempos; con el cuantil 1 el ECE recortado es igual al min-max, y con 0.9 coincide con
+    un cálculo a mano; reproducibilidad; errores con argumentos inválidos.
+  \item \cod{s4_4_holm}: $p = [0.01, 0.04, 0.03]$ da $[0.03, 0.06, 0.06]$; $[0.6, 0.9]$ da $[1, 1]$; una
+    sola $p$ queda igual; errores con $p$ fuera de $[0, 1]$ o lista vacía.
+  \item \cod{s4_4_comparar}: con el mismo orden en los 10 bloques, $\chi^2_F = 20$, $W = 1$ y cada par con
+    $p = 2/2^{10}$; con bloques muy dispersos y diferencias pequeñas constantes, Friedman detecta la
+    diferencia que Mann-Whitney, sin emparejar, no ve; con dos configuraciones iguales, solo los pares con
+    la tercera son significativos; configuraciones idénticas dan $\chi^2_F = 0$ y $p = 1$; ruido sin
+    diferencias da $p > 0.05$; errores con menos de 3 configuraciones, menos de 2 bloques o un \cod{NaN}.
+\end{itemize}
+
+\subsection{Resultados}
+
+La \cref{tab:s4-4-resultados} resume las 10 particiones y la \cref{tab:s4-4-pruebas}, las pruebas
+estadísticas. El experimento completo tardó 42~s, más 0.39~s de preprocesamiento por partición.
+
+\begin{table}[H]
+  \centering
+  \caption{Media $\pm$ desviación estándar sobre las 10 particiones 70/30. Tiempos en segundos, en un
+    Apple M2 Pro.}
+  \label{tab:s4-4-resultados}
+  \small
+  \begin{tabular}{@{}lrrr@{}}
+    \toprule
+    & $N = 10$ & $N = 100$ & $N = 1000$ \\
+    \midrule
+    ECE (min-max)            & $0.0901 \pm 0.0012$ & $0.0906 \pm 0.0007$ & $0.0950 \pm 0.0013$ \\
+    ECE (recortado al p99)   & $0.0638 \pm 0.0049$ & $0.0657 \pm 0.0023$ & $0.1031 \pm 0.0062$ \\
+    Pearson varianza--acierto & $-0.0445 \pm 0.0142$ & $-0.0522 \pm 0.0053$ & $-0.1001 \pm 0.0763$ \\
+    Tasa de aciertos         & $0.9081 \pm 0.0009$ & $0.9084 \pm 0.0008$ & $0.9024 \pm 0.0014$ \\
+    \midrule
+    Filas por miembro        & 18\,037 & 1\,803 & 180 \\
+    Mediana de la varianza   & 0.00046 & 0.0061 & 0.132 \\
+    Varianza máxima / mediana & 1\,798 & 3\,083 & 35\,230 \\
+    Varianza incorrectas / correctas & 2.09 & 2.78 & 3.46 \\
+    \midrule
+    Tiempo de entrenamiento  & $0.778 \pm 0.041$ & $0.973 \pm 0.059$ & $1.892 \pm 0.010$ \\
+    Tiempo de evaluación     & $0.011 \pm 0.003$ & $0.022 \pm 0.002$ & $0.148 \pm 0.010$ \\
+    Tiempo total             & $0.791 \pm 0.041$ & $0.997 \pm 0.061$ & $2.042 \pm 0.016$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Prueba de Friedman y comparaciones por pares (Wilcoxon con corrección de Holm). La diferencia
+    es la mediana, sobre las particiones, de la primera configuración menos la segunda.}
+  \label{tab:s4-4-pruebas}
+  \small
+  \begin{tabular}{@{}llrrr@{}}
+    \toprule
+    Métrica & Friedman & Par & Diferencia & $p$ de Holm \\
+    \midrule
+    ECE (min-max) & $\chi^2_F = 15.20$, $p = 0.0005$, $W = 0.76$
+      & 10 frente a 100   & $-0.0002$ & 0.275 \\
+      & & 10 frente a 1000  & $-0.0050$ & 0.006 \\
+      & & 100 frente a 1000 & $-0.0038$ & 0.006 \\
+    \midrule
+    ECE (recortado) & $\chi^2_F = 15.80$, $p = 0.0004$, $W = 0.79$
+      & 10 frente a 100   & $-0.0017$ & 0.131 \\
+      & & 10 frente a 1000  & $-0.0413$ & 0.006 \\
+      & & 100 frente a 1000 & $-0.0366$ & 0.006 \\
+    \midrule
+    Pearson & $\chi^2_F = 1.80$, $p = 0.407$, $W = 0.09$
+      & 10 frente a 100   & $0.0062$ & 0.193 \\
+      & & 10 frente a 1000  & $0.0609$ & 0.193 \\
+      & & 100 frente a 1000 & $0.0475$ & 0.193 \\
+    \midrule
+    Tiempo total & $\chi^2_F = 20.00$, $p = 4.5 \cdot 10^{-5}$, $W = 1$
+      & 10 frente a 100   & $-0.199$ & 0.006 \\
+      & & 10 frente a 1000  & $-1.249$ & 0.006 \\
+      & & 100 frente a 1000 & $-1.063$ & 0.006 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{s4-4-graficas_1.png}
+  \caption{ECE por configuración con las dos normalizaciones. Cada línea gris une las tres configuraciones
+    de una partición; el marcador negro es la media y la barra, $\pm$ una desviación estándar.}
+  \label{fig:s4-4-ece}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{s4-4-graficas_2.png}
+  \caption{Tiempo de entrenamiento, de evaluación y total por configuración, con la misma disposición.}
+  \label{fig:s4-4-tiempos}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{s4-4-graficas_3.png}
+  \caption{Diagramas de fiabilidad de la primera partición: tasa de aciertos de cada cubeta frente a su
+    confianza, para cada $N$ y cada normalización. Las cubetas con menos de 30 observaciones se dibujan
+    más claras.}
+  \label{fig:s4-4-fiabilidad}
+\end{figure}
+
+\subsection{Análisis}
+
+\paragraph{ECE.} Friedman indica una diferencia significativa entre las configuraciones
+($\chi^2_F = 15.2$, $p = 0.0005$, $W = 0.76$). Por pares, $N = 1000$ tiene más ECE que $N = 10$ y que
+$N = 100$ en las 10 particiones ($p$ ajustada 0.006 en los dos casos), mientras que $N = 10$ y $N = 100$
+no se distinguen ($p = 0.28$). La diferencia es clara, pero pequeña: unas cinco milésimas
+(\cref{fig:s4-4-ece}).
+
+\paragraph{Qué mide aquí el ECE.} Las tasas de error (0.092, 0.092 y 0.098) casi coinciden con el ECE. La
+causa es la normalización min-max: la mayor varianza de prueba es unas 1800, 3100 y 35\,000 veces la
+mediana, de modo que casi todas las confianzas quedan cerca de 1. En la primera partición, la cubeta
+$[0.9, 1]$ reúne el 99.8~\%, el 99.9~\% y el 97.3~\% de las observaciones; en ella la confianza media es
+casi 1 y la tasa de aciertos ronda 0.91, y esa brecha, que es la tasa de error, domina la suma. El ECE
+mide entonces, sobre todo, cuánto se equivoca el ensamble, y $N = 1000$ queda peor en buena parte porque
+acierta algo menos: cada miembro tiene unas 180 filas para unos 197 pesos, interpola sus datos con la
+solución de norma mínima y generaliza peor.
+
+\paragraph{Sensibilidad a la normalización.} Con el rango recortado al percentil 99, el ECE baja con
+$N = 10$ y $N = 100$ y sube con $N = 1000$, pero la conclusión no cambia: hay diferencia significativa,
+$N = 1000$ es peor que las otras dos en las 10 particiones y $N = 10$ y $N = 100$ no se distinguen
+($p = 0.13$). Lo que cambia es el valor absoluto del ECE, que depende de cómo se convierte la varianza en
+confianza. En los diagramas de fiabilidad con el rango recortado (\cref{fig:s4-4-fiabilidad}), con
+$N = 10$ y $N = 100$ la tasa de aciertos de todas las cubetas está entre 0.73 y 0.93, incluso en las de
+confianza baja, que reúnen cientos de observaciones: la varianza separa poco las predicciones correctas de
+las incorrectas, y el puntaje subestima la probabilidad de acierto de las observaciones más inciertas. Con
+$N = 1000$, las cubetas intermedias casi se vacían y sus tasas son irregulares (0.11 en la cubeta
+$[0.7, 0.8)$, con 174 observaciones).
+
+\paragraph{La varianza sí informa, pero poco.} La varianza media de las predicciones incorrectas es 2.1,
+2.8 y 3.5 veces la de las correctas, y la correlación de Pearson entre varianza y acierto es negativa en
+las 10 particiones con los tres $N$, aunque débil. Con $N = 1000$ varía mucho de una partición a otra,
+porque unas pocas varianzas enormes la dominan, y Friedman no encuentra diferencias de correlación entre
+configuraciones ($p = 0.41$). La escala de la varianza crece con $N$ porque cada miembro ve menos datos, así
+que no es comparable entre configuraciones sin normalizarla.
+
+\paragraph{Tiempo de ejecución.} El entrenamiento domina el tiempo total (\cref{fig:s4-4-tiempos}). La
+evaluación crece con $N$, porque calcula $N$ puntajes por cada una de las 77\,302 observaciones de prueba,
+y el ECE tarda entre 1.5 y 2~ms. El orden $N = 10 < N = 100 < N = 1000$ se repite en todas las particiones
+($W = 1$). El entrenamiento no crece en proporción a $N$, porque cada fila entra en un solo ajuste, pero
+en cada ajuste \cod{lstsq} paga además un costo que depende solo del número de pesos (la SVD de una matriz
+de a lo sumo unos $197 \times 197$). Ese costo se repite $N$ veces, lo que es coherente con que $N = 1000$
+tarde 2.4 veces más que $N = 10$ en entrenar. En una ejecución anterior en Linux (Intel Core i3-1115G4,
+OpenBLAS), $N = 100$ fue algo más rápido que $N = 10$ (1.35 frente a 1.51~s en total) y $N = 1000$ tardó
+3.29~s: los tiempos absolutos y el orden entre $N = 10$ y $N = 100$ dependen de la máquina, pero en las dos
+ejecuciones $N = 1000$ fue el más lento.
+
+\paragraph{Conclusión.} Con miembros de mínimos cuadrados entrenados sobre particiones disjuntas, aumentar
+$N$ reduce los datos de cada miembro. $N = 10$ y $N = 100$ dan prácticamente el mismo ECE, la misma tasa de
+aciertos y tiempos del orden de 1~s. $N = 1000$ es peor en ECE con las dos normalizaciones, acierta algo
+menos y tarda entre 2.0 y 2.6 veces más en esta máquina. Para este problema basta con $N = 10$ o
+$N = 100$; más miembros no mejoran la calibración.
+
+\paragraph{Limitaciones.} Por los duplicados, cerca del 44.5~\% de las filas de prueba tiene una copia en
+entrenamiento, así que la tasa de aciertos y el ECE son optimistas, aunque el efecto es el mismo para los
+tres $N$. El ECE con la normalización min-max queda dominado por la tasa de error. Los tiempos son de una
+máquina y una ejecución. Con 10 bloques y 3 configuraciones, la $p$ de Friedman usa la aproximación
+$\chi^2$, que con tan pocos datos es solo aproximada; la conclusión se apoya también en las comparaciones
+por pares, cuyas $p$ de Wilcoxon son exactas.

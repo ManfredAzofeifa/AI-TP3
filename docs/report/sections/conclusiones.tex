@@ -1,0 +1,31 @@
+\section{Conclusiones}
+\label{sec:conclusiones}
+
+\begin{itemize}
+  \item \textbf{Red.} La clase \cod{Multilayer_perceptron} implementa la propagación hacia adelante con
+    tangente hiperbólica y softmax, los deltas con el jacobiano completo de la softmax y AdaGrad con
+    momentum y recorte de pesos. El gradiente coincide con uno numérico, y las 21 pruebas detectan los
+    ocho errores introducidos a propósito. Con una salida, la softmax de $[p, 0]$ equivale a la sigmoide y
+    permite entrenar clasificadores binarios.
+  \item \textbf{XOR.} La red $[2, 4, 2]$ con $\maxw = 2$, $\alpha = 0.5$ y $\gamma = 0$ resuelve XOR con
+    las 20 semillas, con una época mediana de convergencia de 38. Con dos neuronas ocultas la convergencia
+    depende mucho de los pesos iniciales, y con $\maxw = 1$ no converge ninguna corrida.
+  \item \textbf{Datos en $\mathbb R^2$.} En 50 iteraciones con $\alpha = 0.01$, más neuronas ocultas y el
+    momentum reducen el error de entrenamiento en todos los casos comparables, sin sobreajuste. Con
+    AdaGrad, una capa oculta diez veces menor necesita un $\alpha$ unas diez veces mayor para avanzar al
+    mismo ritmo. La literatura no da una regla para fijar $M$ solo a partir de $D$: el tamaño adecuado
+    depende también de las muestras, las salidas y la complejidad de la frontera, y debe calibrarse.
+  \item \textbf{Normalización L2.} Sobre UNSW-NB15, la normalización L2 por fila empeora el F1 de la clase
+    ataque en las 30 corridas emparejadas ($0.9382$ frente a $0.9427$, Wilcoxon $p = 1.9 \cdot 10^{-9}$),
+    así que no se usa. La diferencia es pequeña y vale para $\maxw = 1$, con el que L2 deja más pesos en
+    el límite.
+  \item \textbf{Ensambles.} El ensamble de mínimos cuadrados asigna más varianza a las predicciones
+    incorrectas, pero la correlación entre varianza y acierto es débil. $N = 10$ y $N = 100$ dan el mismo
+    ECE y la misma tasa de aciertos; $N = 1000$, con menos filas que pesos por miembro, es peor en ECE,
+    acierta algo menos y es el más lento. Con la normalización min-max, el ECE refleja sobre todo la tasa
+    de error, así que su valor absoluto depende de cómo se convierte la varianza en confianza.
+  \item \textbf{Limitaciones comunes.} El 40~\% de las filas de UNSW-NB15 están duplicadas, así que las
+    métricas absolutas de las \cref{sec:l2,sec:ensamble,sec:evaluacion} son optimistas; las comparaciones
+    no se ven afectadas porque los tratamientos comparten las particiones. Los tiempos dependen de la
+    máquina.
+\end{itemize}
