@@ -1,0 +1,175 @@
+\section{Clasificador UNSW-NB15 y normalización L2}
+\label{sec:l2}
+
+\subsection{Planteamiento y protocolo}
+
+El detector de ataques es la red de la \cref{sec:perceptron} entrenada sobre UNSW-NB15 con la preparación
+de la \cref{sec:datos}. Se comparan dos tratamientos que difieren solo en el último paso del
+preprocesamiento: a) \emph{con} normalización L2 por fila y b) \emph{sin} ella. El protocolo se fijó antes
+de ver resultados (\cref{tab:s4-1-protocolo}).
+
+\begin{table}[H]
+  \centering
+  \caption{Protocolo de la comparación con y sin L2.}
+  \label{tab:s4-1-protocolo}
+  \small
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.17\linewidth}X@{}}
+    \toprule
+    Aspecto & Decisión \\
+    \midrule
+    Salida & $K = 1$, la sigmoide de la \cref{sec:perceptron}; se predice ataque si $y \ge 0.5$. \\
+    Calibración & Una vez por tratamiento, con la misma rejilla: $M \in \{10, 20\}$,
+      $\alpha \in \{0.01, 0.1, 0.5\}$, $\gamma \in \{0, 0.9\}$, $\maxw = 1$, 100 épocas (12
+      configuraciones). Se entrena con el 80~\% del entrenamiento de la primera partición 80/20 y se valida
+      con el 20~\% restante; la prueba no se usa. Gana el mayor F1 de validación de la clase ataque; a
+      igual F1, la de menos neuronas ocultas. \\
+    Corridas & 30, con las particiones 80/20 de la \cref{sec:datos}; 100 épocas en lote completo sobre el
+      80~\% de entrenamiento. \\
+    Emparejamiento & La corrida $i$ usa en los dos tratamientos la misma partición y la misma semilla de
+      pesos iniciales. \\
+    Métricas & F1 de la clase ataque (principal) y tasa de aciertos sobre el 20~\% de prueba; también
+      precisión y \emph{recall}. \\
+    Prueba & Wilcoxon de rangos con signo, bilateral, sobre las 30 diferencias emparejadas de F1; prueba
+      $t$ pareada como complemento, con Shapiro-Wilk sobre las diferencias para su supuesto de normalidad;
+      nivel 0.05. \\
+    Decisión & Se usa L2 solo si Wilcoxon da $p < 0.05$ y la mediana de las diferencias (con L2 menos sin
+      L2) es positiva; si no, la opción más simple, sin L2. La decisión se aplica a las secciones
+      siguientes. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\paragraph{Funciones y pruebas.} \cod{s4_1_metricas} calcula la tasa de aciertos, la precisión, el
+\emph{recall} y el F1 de la clase ataque; \cod{s4_1_entrenar_y_evaluar} entrena una red $[D, M, 1]$ y
+devuelve sus curvas, métricas y tiempo; \cod{s4_1_comparar} aplica las pruebas estadísticas y la regla de
+decisión. Sus 10 pruebas pasan:
+\begin{itemize}
+  \item \cod{s4_1_metricas}: un caso calculado a mano (precisión, \emph{recall} y F1 de 2/3, aciertos
+    0.6); coincidencia con \cod{f1_score} y \cod{accuracy_score} de scikit-learn en 200 etiquetas
+    aleatorias; F1 0 sin división entre cero cuando no se predice ningún ataque; error con longitudes
+    distintas o etiquetas fuera de $\{0, 1\}$.
+  \item \cod{s4_1_entrenar_y_evaluar}: F1 mayor que 0.95 en dos nubes separables de $\mathbb R^3$, con
+    curvas de 40 valores; resultados idénticos con la misma semilla.
+  \item \cod{s4_1_comparar}: con L2 mejor por 0.01 más ruido, $p < 0.05$ y se usa L2; con L2 peor por
+    0.01, $p < 0.05$ pero no se usa; con solo ruido simétrico o tratamientos idénticos, $p > 0.05$ (con
+    diferencias nulas, $p = 1$); error con longitudes distintas.
+\end{itemize}
+
+\paragraph{Limitaciones previstas.} La calibración usa filas que en otras corridas caen en la prueba; el
+sesgo optimista que eso introduce afecta por igual a los dos tratamientos, y calibrar dentro de cada
+corrida costaría unas 30 veces más. Los duplicados (\cref{sec:datos}) hacen que el F1 y la tasa de
+aciertos absolutos sean optimistas, pero la comparación no se ve afectada porque los dos tratamientos
+comparten las particiones.
+
+\subsection{Calibración}
+
+Los dos tratamientos eligen $M = 20$, $\alpha = 0.1$ y $\gamma = 0.9$ (\cref{tab:s4-1-calibracion}). Sin
+L2, la elegida tiene F1 de validación 0.9425, 0.0064 por encima de la segunda. Con L2 la elección es casi
+un empate: 0.9348 frente a 0.9344 con $M = 10$, una diferencia menor que la desviación estándar del F1
+entre corridas (0.0020). En las curvas (\cref{fig:s4-1-curvas}), $\alpha = 0.01$ sin momentum es lento,
+con el MSE todavía bajando en la época 100; $\alpha = 0.5$ oscila de una época a otra y $\alpha = 0.1$
+baja de forma estable. En las 24 configuraciones, el MSE de validación y el de entrenamiento de la última
+época difieren en menos de 0.002: en 100 épocas no hay sobreajuste. Las curvas elegidas siguen bajando
+lentamente en la época 100; no se probó si más épocas mejorarían el F1. La calibración completa tardó
+\TiempoCalibracion{}~s.
+
+\begin{table}[H]
+  \centering
+  \caption{Calibración en la partición 4000 (164\,910 filas de entrenamiento y 41\,228 de validación,
+    $\maxw = 1$, 100 épocas), ordenada por F1 de validación dentro de cada tratamiento.}
+  \label{tab:s4-1-calibracion}
+  \footnotesize
+  \begin{tabular}{@{}rrrrrrr@{\hspace{2.5em}}rrrrrr@{}}
+    \toprule
+    \multicolumn{6}{c}{Sin L2} & & \multicolumn{6}{c}{Con L2} \\
+    \cmidrule(r){1-6} \cmidrule(l){8-13}
+    $M$ & $\alpha$ & $\gamma$ & F1 & Aciertos & MSE & & $M$ & $\alpha$ & $\gamma$ & F1 & Aciertos & MSE \\
+    \midrule
+    20 & 0.1  & 0.9 & 0.9425 & 0.9260 & 0.0519 & & 20 & 0.1  & 0.9 & 0.9348 & 0.9147 & 0.0578 \\
+    20 & 0.01 & 0.9 & 0.9361 & 0.9169 & 0.0551 & & 10 & 0.1  & 0.9 & 0.9344 & 0.9142 & 0.0594 \\
+    20 & 0.1  & 0   & 0.9356 & 0.9160 & 0.0551 & & 10 & 0.5  & 0.9 & 0.9329 & 0.9119 & 0.0597 \\
+    10 & 0.1  & 0   & 0.9345 & 0.9157 & 0.0589 & & 20 & 0.1  & 0   & 0.9294 & 0.9077 & 0.0651 \\
+    20 & 0.5  & 0.9 & 0.9343 & 0.9142 & 0.0564 & & 10 & 0.1  & 0   & 0.9287 & 0.9056 & 0.0683 \\
+    10 & 0.1  & 0.9 & 0.9332 & 0.9121 & 0.0573 & & 20 & 0.5  & 0.9 & 0.9253 & 0.8981 & 0.0740 \\
+    10 & 0.5  & 0.9 & 0.9324 & 0.9105 & 0.0598 & & 20 & 0.5  & 0   & 0.9244 & 0.8979 & 0.0710 \\
+    10 & 0.01 & 0.9 & 0.9257 & 0.9027 & 0.0644 & & 10 & 0.5  & 0   & 0.9233 & 0.8960 & 0.0737 \\
+    10 & 0.5  & 0   & 0.9246 & 0.8986 & 0.0641 & & 10 & 0.01 & 0.9 & 0.9186 & 0.8910 & 0.0801 \\
+    20 & 0.5  & 0   & 0.9239 & 0.9039 & 0.0616 & & 20 & 0.01 & 0.9 & 0.9108 & 0.8787 & 0.0894 \\
+    20 & 0.01 & 0   & 0.9154 & 0.8865 & 0.0838 & & 10 & 0.01 & 0   & 0.8438 & 0.7857 & 0.1494 \\
+    10 & 0.01 & 0   & 0.8734 & 0.8272 & 0.1236 & & 20 & 0.01 & 0   & 0.7726 & 0.7488 & 0.1542 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{s4-1-curvas_1.png}
+  \caption{MSE de validación por época de las 12 configuraciones de cada tratamiento. La estrella marca
+    la elegida.}
+  \label{fig:s4-1-curvas}
+\end{figure}
+
+\subsection{Treinta corridas emparejadas}
+
+\Cref{tab:s4-1-corridas} resume las 30 corridas, que tardaron \TiempoCorridas{}~s entre los dos
+tratamientos (unos \TiempoEpoca{}~s por época sobre 206\,138 filas), y la \cref{fig:s4-1-comparacion}
+compara el F1 por corrida.
+
+\begin{table}[H]
+  \centering
+  \caption{Métricas sobre el 20~\% de prueba en las 30 corridas (media $\pm$ desviación estándar) y
+    fracción de pesos que terminan en $\pm\maxw$.}
+  \label{tab:s4-1-corridas}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lrrrrrr@{}}
+    \toprule
+    Tratamiento & F1 ataque & Aciertos & Precisión & \emph{Recall} & $W_o$ en $\pm 1$ & $W_s$ en $\pm 1$ \\
+    \midrule
+    Sin L2 & $0.9427 \pm 0.0020$ & $0.9262 \pm 0.0028$ & $0.9363 \pm 0.0075$ & $0.9492 \pm 0.0062$ &
+      $0.547 \pm 0.058$ & $0.316 \pm 0.077$ \\
+    Con L2 & $0.9382 \pm 0.0020$ & $0.9197 \pm 0.0028$ & $0.9232 \pm 0.0048$ & $0.9537 \pm 0.0024$ &
+      $0.597 \pm 0.074$ & $0.605 \pm 0.070$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{s4-1-comparacion_1.png}
+  \caption{F1 de la clase ataque en las 30 corridas emparejadas, con y sin L2.}
+  \label{fig:s4-1-comparacion}
+\end{figure}
+
+\subsection{Prueba estadística y decisión}
+
+\paragraph{Magnitud y significancia.} L2 empeora el F1 en las 30 corridas (Wilcoxon $W = 0$: todas las
+diferencias son negativas), con una mediana de la diferencia de $-0.0044$ (media $-0.0045$). Wilcoxon da
+$p = 1.86 \cdot 10^{-9}$, la menor $p$ bilateral posible con 30 pares, y la prueba $t$ pareada,
+$t = -11.96$ y $p = 9.8 \cdot 10^{-13}$. En tasa de aciertos la conclusión es la misma (mediana
+$-0.0062$, $t = -12.79$, Wilcoxon $p = 1.86 \cdot 10^{-9}$). La diferencia es pequeña, menos de medio
+punto de F1, pero sistemática: es más del doble de la desviación estándar entre corridas. L2 baja la
+precisión de 0.9363 a 0.9232 y sube algo el \emph{recall}, de 0.9492 a 0.9537: marca más tráfico normal
+como ataque.
+
+\paragraph{Normalidad.} Shapiro-Wilk sobre las diferencias de F1 da $p = 0.188$ (0.446 en tasa de
+aciertos): no hay evidencia contra la normalidad, así que el supuesto de la prueba $t$ es razonable. Las
+dos pruebas llegan a la misma conclusión.
+
+\paragraph{Pesos en el límite.} Al final del entrenamiento, sin L2 el 54.7~\% de los pesos de $W_o$ y el
+31.6~\% de los de $W_s$ están en $\pm 1$; con L2, el 59.7~\% y el 60.5~\%. $\maxw = 1$ restringe buena
+parte de la red y, con $\gamma = 0.9$, el momentum puede retener pesos en el límite
+(\cref{sec:perceptron}). Una explicación coherente con estos números, que no se comprobó aparte, es que
+L2 divide cada fila entre su norma, del orden de $\sqrt{42} \approx 6.5$ (39 atributos de varianza 1 por
+el z-score y 3 unos del one-hot), así que las entradas son varias veces menores y la red necesita pesos
+más grandes, que el recorte impide. Por eso la comparación vale para $\maxw = 1$: no se probó si con un
+límite mayor la diferencia cambia.
+
+\paragraph{Decisión.} La diferencia es significativa, pero a favor de no normalizar, así que no se usa
+L2. Las \cref{sec:ensamble,sec:ece,sec:evaluacion} trabajan sin L2.
+
+\paragraph{Limitaciones.} El sesgo de la calibración compartida parece pequeño: el F1 de prueba sin L2
+(0.9427) es casi igual al de validación de la calibración (0.9425). El 45.2~\% de las filas de prueba
+tiene una copia exacta de sus atributos en entrenamiento, así que los valores absolutos son optimistas,
+aunque la comparación no se ve afectada. $\maxw = 1$ y 100 épocas quedaron fijos, y la decisión vale para
+esos valores.

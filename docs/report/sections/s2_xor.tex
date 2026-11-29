@@ -1,0 +1,200 @@
+\section{Clasificación de XOR}
+\label{sec:xor}
+
+\subsection{Planteamiento}
+
+Las cuatro entradas $\vec x \in \{0, 1\}^2$ tienen salida $x_1 \oplus x_2$. Ninguna recta separa
+$(0, 1)$ y $(1, 0)$, de salida 1, de $(0, 0)$ y $(1, 1)$, de salida 0, porque están en las diagonales
+opuestas del cuadrado; un clasificador lineal no resuelve XOR y hace falta la capa oculta, cuyas
+neuronas transforman las entradas en un espacio donde la capa de salida sí puede separar las clases.
+
+\paragraph{Salida y criterio de error cero.} La red tiene $K = 2$ salidas con softmax y objetivos one-hot
+(clase 0 = XOR falso, clase 1 = XOR verdadero), y la predicción es el argmax. Con softmax las salidas
+nunca valen exactamente 0 o 1, y el recorte a \maxw{} limita cuánto pueden acercarse, así que el MSE nunca
+llega a 0. Se distinguen dos medidas: el \emph{error de clasificación}, el número de entradas mal
+clasificadas, que sí llega a 0, y el MSE. La red \emph{resuelve} XOR cuando no clasifica mal ninguna
+entrada y el MSE es $\le 0.01$ (salidas a unos 0.1 de su objetivo). La \emph{época de convergencia} es la
+primera a partir de la cual el criterio se cumple hasta la última época: una corrida que lo cumple y luego
+lo pierde no cuenta como convergida en ese momento.
+
+\paragraph{Sensibilidad a la semilla.} Con pocas neuronas ocultas, la convergencia depende de los pesos
+iniciales. Por eso cada configuración se entrena con 20 semillas, comunes a todas las configuraciones, y
+se reporta cuántas convergen. El entrenamiento usa \cod{train_mlp} en lote completo con las cuatro
+observaciones.
+
+\paragraph{Funciones auxiliares.} \cod{s2_entrenar_xor} entrena una red $[2, M, 2]$ una época a la vez y
+registra el MSE y el número de errores después de cada época; \cod{s2_epoca_convergencia} devuelve la
+época de convergencia, o ninguna si la corrida no converge; \cod{s2_dibujar_red} dibuja el diagrama de la
+red. Sus 8 pruebas (\cref{tab:s2-pruebas}) pasan.
+
+\begin{table}[H]
+  \centering
+  \caption{Pruebas de las funciones auxiliares de XOR (8 en total).}
+  \label{tab:s2-pruebas}
+  \small
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.22\linewidth}
+      >{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.3\linewidth}@{}}
+    \toprule
+    Función & Prueba & Resultado esperado \\
+    \midrule
+    \cod{s2_epoca_convergencia} & MSE $[0.3, 0.1, 0.05, 0.009, 0.005]$, errores $[2, 1, 0, 0, 0]$ & Época 4 \\
+      & Cumple en la época 2, falla en la 3 y cumple desde la 4; cumple desde el inicio & Épocas 4 y 1 \\
+      & El MSE sube del umbral al final, o queda un error con MSE bajo & Sin convergencia \\
+      & Longitudes distintas & \cod{ValueError} \\
+    \cod{s2_entrenar_xor} & 30 épocas, una a la vez, frente a \cod{train_mlp(30, ...)} & Mismos MSE, pesos y
+      errores \\
+      & Dos corridas con la misma semilla & MSE idénticos y errores entre 0 y 4 \\
+    \cod{s2_dibujar_red} & Red $[2, 4, 2]$ & 10 neuronas, contando los sesgos \\
+      & Redes $[2, 4, 2]$ y $[3, 2, 1]$ & 22 y 11 líneas, una por peso \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Calibración de hiperparámetros}
+
+Se probaron todas las combinaciones de $M \in \{2, 4\}$, $\maxw \in \{1, 2, 5\}$,
+$\alpha \in \{0.01, 0.1, 0.5\}$ y $\gamma \in \{0, 0.9\}$: 36 configuraciones, cada una con 20 semillas y
+2000 épocas. \maxw{} es a la vez el rango de la inicialización uniforme y el límite del recorte. Se elige
+la configuración con más semillas convergidas; a igual número, la de menor época mediana de convergencia
+y después la de menos neuronas ocultas. La \cref{tab:s2-calibracion} da el resultado de las 36 y la
+\cref{fig:s2-curvas} sus curvas de aprendizaje.
+
+\begin{table}[p]
+  \centering
+  \caption{Calibración para XOR, ordenada por semillas convergidas (de 20) y época mediana de
+    convergencia. La época mediana se calcula sobre las semillas que convergen; el MSE final es la mediana
+    de las 20 en la época 2000.}
+  \label{tab:s2-calibracion}
+  \footnotesize
+  \begin{tabular}{@{}rrrrrrr@{}}
+    \toprule
+    $M$ & \maxw{} & $\alpha$ & $\gamma$ & Convergen & Época mediana & MSE final \\
+    \midrule
+    4 & 2 & 0.5  & 0   & 20 & 38  & $1.7 \cdot 10^{-3}$ \\
+    4 & 2 & 0.1  & 0   & 20 & 168 & $2.2 \cdot 10^{-3}$ \\
+    4 & 2 & 0.01 & 0.9 & 20 & 275 & $2.4 \cdot 10^{-3}$ \\
+    4 & 5 & 0.5  & 0   & 19 & 14  & $2.8 \cdot 10^{-5}$ \\
+    4 & 2 & 0.1  & 0.9 & 19 & 44  & $1.7 \cdot 10^{-3}$ \\
+    4 & 5 & 0.1  & 0   & 18 & 72  & $1.5 \cdot 10^{-4}$ \\
+    4 & 2 & 0.5  & 0.9 & 16 & 33  & $2.4 \cdot 10^{-3}$ \\
+    4 & 5 & 0.01 & 0.9 & 16 & 129 & $2.2 \cdot 10^{-4}$ \\
+    4 & 5 & 0.1  & 0.9 & 10 & 84  & $6.3 \cdot 10^{-2}$ \\
+    2 & 5 & 0.1  & 0.9 & 9  & 50  & $1.3 \cdot 10^{-1}$ \\
+    2 & 2 & 0.1  & 0   & 9  & 274 & $1.2 \cdot 10^{-2}$ \\
+    2 & 5 & 0.01 & 0.9 & 8  & 270 & $1.3 \cdot 10^{-1}$ \\
+    2 & 2 & 0.01 & 0.9 & 8  & 360 & $1.2 \cdot 10^{-2}$ \\
+    2 & 5 & 0.5  & 0   & 7  & 30  & $1.3 \cdot 10^{-1}$ \\
+    2 & 2 & 0.1  & 0.9 & 6  & 51  & $1.4 \cdot 10^{-1}$ \\
+    2 & 2 & 0.5  & 0   & 6  & 56  & $1.4 \cdot 10^{-1}$ \\
+    2 & 5 & 0.1  & 0   & 6  & 130 & $1.3 \cdot 10^{-1}$ \\
+    4 & 5 & 0.5  & 0.9 & 4  & 750 & $2.5 \cdot 10^{-1}$ \\
+    2 & 5 & 0.5  & 0.9 & 3  & 13  & $1.7 \cdot 10^{-1}$ \\
+    2 & 2 & 0.5  & 0.9 & 3  & 18  & $1.4 \cdot 10^{-1}$ \\
+    2 & 1 & 0.01 & 0   & 0  & --- & $2.1 \cdot 10^{-1}$ \\
+    2 & 1 & 0.01 & 0.9 & 0  & --- & $1.9 \cdot 10^{-1}$ \\
+    2 & 1 & 0.1  & 0   & 0  & --- & $1.8 \cdot 10^{-1}$ \\
+    2 & 1 & 0.1  & 0.9 & 0  & --- & $1.9 \cdot 10^{-1}$ \\
+    2 & 1 & 0.5  & 0   & 0  & --- & $1.9 \cdot 10^{-1}$ \\
+    2 & 1 & 0.5  & 0.9 & 0  & --- & $1.9 \cdot 10^{-1}$ \\
+    2 & 2 & 0.01 & 0   & 0  & --- & $1.9 \cdot 10^{-1}$ \\
+    2 & 5 & 0.01 & 0   & 0  & --- & $1.8 \cdot 10^{-1}$ \\
+    4 & 1 & 0.01 & 0   & 0  & --- & $1.3 \cdot 10^{-1}$ \\
+    4 & 1 & 0.01 & 0.9 & 0  & --- & $9.5 \cdot 10^{-2}$ \\
+    4 & 1 & 0.1  & 0   & 0  & --- & $9.0 \cdot 10^{-2}$ \\
+    4 & 1 & 0.1  & 0.9 & 0  & --- & $9.0 \cdot 10^{-2}$ \\
+    4 & 1 & 0.5  & 0   & 0  & --- & $8.3 \cdot 10^{-2}$ \\
+    4 & 1 & 0.5  & 0.9 & 0  & --- & $1.0 \cdot 10^{-1}$ \\
+    4 & 2 & 0.01 & 0   & 0  & --- & $6.3 \cdot 10^{-2}$ \\
+    4 & 5 & 0.01 & 0   & 0  & --- & $2.5 \cdot 10^{-1}$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[p]
+  \centering
+  \includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{s2-curvas_1.png}
+  \caption{Curvas de aprendizaje (MSE por época) de las 36 configuraciones de la calibración para XOR,
+    con las 20 semillas de cada una.}
+  \label{fig:s2-curvas}
+\end{figure}
+
+\subsection{Arquitectura y parámetros que logran error cero}
+
+\paragraph{Arquitectura (inciso a).} La configuración elegida es $M = 4$, $\maxw = 2$, $\alpha = 0.5$ y
+$\gamma = 0$. La red (\cref{fig:s2-diagrama}) tiene $D = 2$ entradas, una por componente booleana, 4
+neuronas ocultas con tangente hiperbólica y $K = 2$ salidas con softmax, una por clase. La entrada y la
+capa oculta agregan una neurona de sesgo de valor 1, que corresponde a la fila 0 de $W_o$ ($3 \times 4$) y
+de $W_s$ ($5 \times 2$).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.55\linewidth]{s2-diagrama_1.png}
+  \caption{Red elegida para XOR, $[2, 4, 2]$, con las neuronas de sesgo y una línea por peso.}
+  \label{fig:s2-diagrama}
+\end{figure}
+
+\paragraph{Parámetros que logran error cero (inciso b).} Las 20 semillas convergen en tres
+configuraciones, todas con $M = 4$ y $\maxw = 2$: $\alpha = 0.5$ y $\gamma = 0$ (época mediana 38),
+$\alpha = 0.1$ y $\gamma = 0$ (168) y $\alpha = 0.01$ y $\gamma = 0.9$ (275). Se eligió la primera
+porque converge en menos épocas. Otras tres convergen con 18 o 19 semillas; con 20 semillas, una
+diferencia de una o dos no permite ordenarlas con seguridad.
+
+\paragraph{Neuronas ocultas.} Con $M = 2$ ninguna configuración converge con más de 9 de las 20 semillas,
+y en las 18 configuraciones convergen 65 de 360 corridas (18~\%). Con $M = 4$ convergen 162 de 360
+(45~\%), y seis configuraciones convergen con al menos 18 semillas. Dos neuronas ocultas bastan para
+representar XOR, pero con ellas el resultado depende mucho de los pesos iniciales: en la mayoría de los
+paneles de $M = 2$ de la \cref{fig:s2-curvas}, la mediana se estanca en mesetas con MSE entre 0.1 y 0.2.
+Con $M = 4$ hay más puntos de partida desde los que el entrenamiento llega a una solución.
+
+\paragraph{Límite de los pesos.} Con $\maxw = 1$ no converge ninguna de las 240 corridas, con ningún
+$M$, $\alpha$ ni $\gamma$; el MSE final mediano queda entre 0.083 y 0.21. Con 2 se obtienen las tres
+configuraciones que convergen siempre. Con 5 se alcanza el menor MSE final ($2.8 \cdot 10^{-5}$ con
+$M = 4$, $\alpha = 0.5$ y $\gamma = 0$, época mediana 14), porque pesos más grandes dejan que la softmax
+se acerque más a 0 y 1, pero el límite de 5 es menos robusto con momentum: con $M = 4$, $\alpha = 0.5$ y
+$\gamma = 0.9$ convergen 4 de 20 semillas, frente a 16 con $\maxw = 2$. Como \maxw{} fija a la vez el rango
+de la inicialización y el límite del recorte, esta rejilla no permite separar cuál de los dos efectos
+produce estas diferencias.
+
+\paragraph{Tasa de aprendizaje y momentum.} Sin momentum, $\alpha = 0.01$ es demasiado lento: ninguna de
+sus seis configuraciones converge en 2000 épocas. Con $\gamma = 0.9$, el mismo $\alpha$ converge con las
+20 semillas ($M = 4$, $\maxw = 2$), porque el momentum multiplica el paso hasta por $1/(1 - \gamma) = 10$.
+Sin momentum, subir $\alpha$ acelera la convergencia: con $M = 4$ y $\maxw = 2$, la época mediana baja de
+168 con $\alpha = 0.1$ a 38 con $\alpha = 0.5$, y con $\maxw = 5$, de 72 a 14. Con $\alpha = 0.5$, en
+cambio, el momentum perjudica: con $M = 4$ las semillas que convergen bajan de 20 a 16 ($\maxw = 2$) y de
+19 a 4 ($\maxw = 5$), y las curvas con $\gamma = 0.9$ muestran saltos y mesetas. Es coherente con un paso
+efectivo demasiado grande y con el recorte con momentum, que puede retener pesos en el límite varias
+épocas (\cref{sec:perceptron}).
+
+\subsection{Iteraciones para la convergencia}
+
+\paragraph{Inciso c.} Con la configuración elegida, la mediana de la época de convergencia es 38. La
+\cref{fig:s2-convergencia} muestra la corrida representativa, la semilla de época mediana: la red
+clasifica bien las cuatro entradas antes de la época 10 y el MSE baja de 0.01 en la época 38
+($9.76 \cdot 10^{-3}$); en la época 2000 vale $1.70 \cdot 10^{-3}$. Al final, la probabilidad que la
+softmax asigna a la clase correcta está entre 0.944 y 0.987 (\cref{tab:s2-predicciones}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{s2-convergencia_1.png}
+  \caption{MSE y número de entradas mal clasificadas por época en la corrida representativa
+    ($M = 4$, $\maxw = 2$, $\alpha = 0.5$, $\gamma = 0$). La línea punteada marca la época de
+    convergencia, 38.}
+  \label{fig:s2-convergencia}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \caption{Salidas de la softmax y predicción de la corrida representativa en la época 2000.}
+  \label{tab:s2-predicciones}
+  \small
+  \begin{tabular}{@{}cccccc@{}}
+    \toprule
+    $x_1$ & $x_2$ & $x_1 \oplus x_2$ & $P(\text{clase } 0)$ & $P(\text{clase } 1)$ & Predicción \\
+    \midrule
+    0 & 0 & 0 & 0.9869 & 0.0131 & 0 \\
+    0 & 1 & 1 & 0.0555 & 0.9445 & 1 \\
+    1 & 0 & 1 & 0.0196 & 0.9804 & 1 \\
+    1 & 1 & 0 & 0.9439 & 0.0561 & 0 \\
+    \bottomrule
+  \end{tabular}
+\end{table}

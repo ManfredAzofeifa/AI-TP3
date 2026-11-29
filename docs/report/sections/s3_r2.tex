@@ -1,0 +1,275 @@
+\section{Clasificador de datos en \texorpdfstring{$\mathbb R^2$}{R2}}
+\label{sec:r2}
+
+\subsection{Conjuntos de datos}
+
+El enunciado pide una función \cod{generar_datos_R2} que no se entregó; el docente autorizó generar los
+datos con scikit-learn. Cada conjunto tiene 300 observaciones, 150 por clase, con $X$ de $n \times 2$ y
+$T$ de $n \times 1$ (1 = clase positiva), la forma que espera la red con $K = 1$:
+\begin{itemize}
+  \item \textbf{Linealmente separable:} \cod{make_blobs} con centros $(-2, -2)$ y $(2, 2)$ y desviación
+    0.7. Los centros están a $4\sqrt 2 \approx 5.7$, unas 8 desviaciones estándar.
+  \item \textbf{No linealmente separable:} \cod{make_moons} con ruido gaussiano $\sigma = 0.15$: dos
+    medias lunas entrelazadas que ninguna recta separa, ni siquiera sin ruido.
+\end{itemize}
+
+\paragraph{La separabilidad se comprueba.} Un conjunto es linealmente separable si existen
+$\vec w \in \mathbb R^2$ y $b$ tales que $s_i(\vec w \cdot \vec x_i + b) \ge 1$ para todas las
+observaciones, con $s_i = \pm 1$ según la clase. Si una recta separa estrictamente las clases, basta
+escalar $(\vec w, b)$ para que el margen sea al menos 1, así que el sistema es factible exactamente
+cuando los datos son separables. \cod{s3_es_linealmente_separable} resuelve ese programa lineal con
+\cod{scipy.optimize.linprog}: da verdadero para el primer conjunto y falso para el segundo.
+
+\paragraph{Partición.} \cod{train_test_split}, como pide el enunciado: 80~\% de entrenamiento (240
+observaciones) y 20~\% de validación (60), estratificada por clase, con 120 y 30 de clase 1. Es la misma
+partición para las cuatro redes de cada escenario (\cref{fig:s3-datos}). Las entradas no se
+estandarizan: ambos conjuntos están centrados cerca de 0 y en un rango de pocas unidades, donde la
+tangente hiperbólica no se satura con los pesos iniciales.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{s3-datos_1.png}
+  \caption{Los dos conjuntos de $\mathbb R^2$ con su partición en entrenamiento y validación.}
+  \label{fig:s3-datos}
+\end{figure}
+
+\paragraph{Funciones y pruebas.} \cod{s3_generar_datos} genera cada conjunto; \cod{s3_particionar} hace
+la partición; \cod{s3_entrenar_configuracion} entrena una red $[2, M, 1]$ y devuelve las curvas de MSE de
+entrenamiento y validación por época; \cod{s3_ejecutar_experimento} repite el entrenamiento para cada
+escenario, red y semilla; \cod{s3_tabla_errores_finales} resume los errores de la última época y
+\cod{s3_graficar_tabla_curvas} dibuja la tabla de gráficas. Las 15 pruebas (\cref{tab:s3-pruebas})
+pasan.
+
+\begin{table}[H]
+  \centering
+  \caption{Pruebas de las funciones de la \cref{sec:r2} (15 en total).}
+  \label{tab:s3-pruebas}
+  \small
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}
+      >{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    Función & Prueba & Resultado esperado \\
+    \midrule
+    \cod{s3_generar_datos} & Los dos tipos, 300 muestras & $X$ de $300 \times 2$, $T$ de $300 \times 1$ con 150
+      unos \\
+      & Misma semilla y semilla distinta & Datos idénticos y distintos \\
+      & Tipo desconocido & \cod{ValueError} \\
+    \cod{s3_es_linealmente_separable} & Tablas de verdad de AND y de XOR & Verdadero y falso \\
+    \cod{s3_particionar} & 100 observaciones, 60 de clase 1 & 80 y 20; 48 y 12 de clase 1 \\
+      & Columna identificadora & Partes disjuntas que reconstruyen $X$; la semilla repite la partición \\
+    \cod{s3_entrenar_configuracion} & Frente a la red de la \cref{sec:perceptron} con la misma semilla &
+      Mismas curvas y pesos finales \\
+      & $M = 3$, 7 épocas & Pesos $3 \times 3$ y $4 \times 1$, curvas de 7 valores, aciertos en $[0, 1]$ \\
+    \cod{s3_ejecutar_experimento} & 2 escenarios, 2 redes, 2 semillas, 5 épocas & 4 entradas con matrices
+      $2 \times 5$ \\
+      & Fila de una semilla & Igual a la corrida individual \\
+    \cod{s3_tabla_errores_finales} & Errores finales $[0.3, 0.1]$ & Mediana y media 0.2, desviación
+      $\sqrt{0.02}$ \\
+      & 2 escenarios por 2 redes & 4 filas en el orden de entrada \\
+    \cod{s3_graficar_tabla_curvas} & 2 escenarios por 4 redes & 8 paneles con 2 curvas \\
+      & Curva de un panel & Mediana por época de las semillas \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Redes y experimento}
+
+Las cuatro redes tienen $D = 2$ entradas, $K = 1$ salida (la sigmoide de la \cref{sec:perceptron}) y
+$\alpha = 0.01$: a) $M = 20$, $\gamma = 0.9$; b) $M = 20$, $\gamma = 0$; c) $M = 2$, $\gamma = 0.9$; d)
+$M = 2$, $\gamma = 0$. Las decisiones que el enunciado deja abiertas son:
+\begin{itemize}
+  \item \textbf{$\gamma \ne 0$:} 0.9, un valor habitual y el mismo que se probó en la \cref{sec:xor}.
+  \item \textbf{$P = 50$ iteraciones:} 50 épocas en lote completo, con todas las muestras de entrenamiento
+    en cada una. Después de cada época se registra el MSE de entrenamiento y de validación.
+  \item \textbf{Error final de convergencia:} el MSE de la época 50, tal cual, aunque algunas redes no
+    hayan convergido.
+  \item \textbf{\maxw{}:} no está fijado para esta sección. Se eligió entre $\{0.5, 1, 2, 5\}$, con el
+    mismo valor para todas las redes y escenarios, usando solo el MSE final de entrenamiento: el valor
+    con la menor media, sobre las ocho combinaciones, de la mediana entre semillas. Ganó $\maxw = 1$, con
+    0.102, frente a 0.115 con 0.5 y 0.116 con 2.
+  \item \textbf{Repeticiones:} cada combinación se entrena con 20 semillas de pesos iniciales, comunes a
+    las ocho combinaciones. Como los datos y la partición son siempre los mismos, la variabilidad entre
+    semillas refleja solo los pesos iniciales.
+\end{itemize}
+
+\paragraph{Tabla de gráficas.} La \cref{fig:s3-curvas} tiene una fila por red y una columna por
+escenario. Las líneas son la mediana del MSE entre semillas y las bandas, el rango intercuartílico; el eje
+vertical es logarítmico y compartido.
+
+\begin{figure}[p]
+  \centering
+  \includegraphics[width=\linewidth,height=0.88\textheight,keepaspectratio]{s3-curvas_1.png}
+  \caption{MSE de entrenamiento y de validación por época de las cuatro redes en los dos escenarios:
+    mediana y rango intercuartílico entre 20 semillas ($\alpha = 0.01$, $\maxw = 1$).}
+  \label{fig:s3-curvas}
+\end{figure}
+
+\paragraph{Tabla de errores finales.} La \cref{tab:s3-errores} da el MSE de la época 50.
+
+\begin{table}[H]
+  \centering
+  \caption{MSE en la época 50 entre 20 semillas (mediana, media y desviación estándar muestral) y mediana
+    de la tasa de aciertos en validación.}
+  \label{tab:s3-errores}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}llrrrrrrrr@{}}
+    \toprule
+    & & \multicolumn{3}{c}{Entrenamiento} & \multicolumn{3}{c}{Validación} & \\
+    \cmidrule(lr){3-5} \cmidrule(lr){6-8}
+    Escenario & Red & Mediana & Media & Desv. & Mediana & Media & Desv. & Aciertos \\
+    \midrule
+    Separable & a) & $3.06 \cdot 10^{-5}$ & $3.22 \cdot 10^{-5}$ & $2.76 \cdot 10^{-5}$ & $2.73 \cdot 10^{-5}$ &
+      $4.85 \cdot 10^{-5}$ & $6.79 \cdot 10^{-5}$ & 100.0~\% \\
+    & b) & 0.0166 & 0.0256 & 0.0276 & 0.0143 & 0.0232 & 0.0246 & 100.0~\% \\
+    & c) & 0.0379 & 0.0382 & 0.0194 & 0.0381 & 0.0382 & 0.0197 & 100.0~\% \\
+    & d) & 0.175 & 0.212 & 0.115 & 0.172 & 0.208 & 0.114 & 66.7~\% \\
+    \midrule
+    No separable & a) & 0.0786 & 0.0777 & 0.0043 & 0.0920 & 0.0935 & 0.0045 & 85.0~\% \\
+    & b) & 0.126 & 0.132 & 0.0332 & 0.120 & 0.126 & 0.0311 & 85.8~\% \\
+    & c) & 0.132 & 0.145 & 0.0347 & 0.124 & 0.138 & 0.0367 & 87.5~\% \\
+    & d) & 0.252 & 0.254 & 0.0549 & 0.250 & 0.252 & 0.0584 & 50.0~\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Comparación de los resultados}
+
+Salvo que se indique otra cosa, cada valor es la mediana entre semillas del MSE en la época 50.
+
+\paragraph{Conjunto separable.} Solo la red a) converge con claridad en 50 iteraciones: su MSE de
+entrenamiento baja de 0.24 en la primera época a menos de 0.01 en la sexta y termina en
+$3.1 \cdot 10^{-5}$. Las redes b) y c) descienden de forma sostenida pero lenta y terminan en 0.017 y
+0.038, aunque ya clasifican bien toda la validación. La red d) casi no se mueve: pasa de 0.28 a 0.18, y
+sus aciertos en validación van de 0~\% a 100~\% según los pesos iniciales.
+
+\paragraph{Conjunto no separable.} Ninguna red baja de 0.05: los MSE finales de entrenamiento son 0.079
+(a), 0.13 (b), 0.13 (c) y 0.25 (d), y las curvas son más planas, porque la frontera es curva y el ruido
+hace que las clases se traslapen. La red d) no supera al azar (50~\% de aciertos). En este escenario c)
+tiene un MSE mayor que a) y, sin embargo, algo más de aciertos (87.5~\% frente a 85.0~\%): el MSE también
+penaliza las salidas poco seguras que quedan del lado correcto del umbral.
+
+\paragraph{Entrenamiento frente a validación.} En los ocho paneles las dos curvas casi coinciden: la
+diferencia media entre el MSE final de validación y el de entrenamiento va de $-0.007$ a $+0.016$. Con
+$\alpha = 0.01$ y 50 iteraciones no hay sobreajuste; el problema es de subajuste, por falta de
+entrenamiento.
+
+\paragraph{Momentum.} Con el mismo $M$ y escenario, $\gamma = 0.9$ reduce el MSE final en los cuatro
+pares: en el separable, de 0.017 a $3.1 \cdot 10^{-5}$ con $M = 20$ y de 0.18 a 0.038 con $M = 2$; en el
+no separable, de 0.13 a 0.079 y de 0.25 a 0.13. LeCun et al.\ \cite{lecun1998} explican que el momentum
+produce una tasa de aprendizaje efectiva mayor: si el gradiente mantiene su dirección, la velocidad $v$
+tiende a $\text{paso}/(1 - \gamma)$, diez veces el paso de AdaGrad con $\gamma = 0.9$.
+
+\paragraph{Sensibilidad a \maxw{}.} El criterio elegido favorece $\maxw = 1$ por poco, porque la media
+aritmética la dominan las combinaciones con más error; con la media de los $\log_{10}$ se elegiría 2. Con
+los cuatro valores probados, $M = 20$ termina con menos error que $M = 2$, y $\gamma = 0.9$ con menos que
+$\gamma = 0$, en los cuatro pares, así que estas conclusiones no dependen de la elección. Solo cambia el
+orden entre b) y c): con \maxw{} igual a 0.5 o 1, b) termina con menos error en los dos escenarios; con 2
+o 5, c).
+
+\subsection{Tasa de aprendizaje según las neuronas ocultas}
+
+\paragraph{Argumento.} Con AdaGrad \cite{duchi2011}, el paso de cada peso es
+$\alpha g / (\sqrt G + \varepsilon)$ y, como $|g| / \sqrt G \le 1$, sin momentum ningún peso se mueve más
+de $\alpha$ por época. El peso neto de la salida es $a^s = w_0 + \sum_{m=1}^{M} w_m y^o_m$, con
+$|y^o_m| \le 1$, así que los pesos de salida pueden cambiarlo a lo sumo $(M + 1)\alpha$ por época. Con
+$M = 2$ y $\alpha = 0.01$ eso es 0.03 por época y 1.5 en 50 épocas; con $M = 20$, 0.21 por época y 10.5
+en total. Con el mismo $\alpha$, la red pequeña está obligada a aprender más despacio: para que la salida
+cambie a una velocidad parecida, $\alpha$ debe crecer cuando $M$ disminuye, aproximadamente en proporción
+inversa a $M$.
+
+\paragraph{Experimento complementario.} Se entrenaron las redes con $M = 2$ y $M = 20$, sin momentum, con
+cinco valores de $\alpha$ y las mismas épocas, partición, semillas y \maxw{}
+(\cref{tab:s3-alpha,fig:s3-alpha}). En los dos tamaños el MSE final baja al aumentar $\alpha$, y $M = 2$
+necesita $\alpha = 0.1$ para llegar a lo que $M = 20$ logra con $\alpha = 0.01$: 0.023 frente a 0.017 en
+el separable y 0.12 frente a 0.13 en el no separable. Una capa oculta diez veces menor necesita un
+$\alpha$ unas diez veces mayor; en sentido inverso, una red grande admite, o necesita, un $\alpha$ menor
+para no dar pasos excesivos. Hasta $\alpha = 0.3$ no apareció inestabilidad en 50 épocas. LeCun et al.\
+\cite[sec.~4.7]{lecun1998} recomiendan igualar la velocidad de aprendizaje de los pesos, con tasas que
+dependan del número de entradas de cada unidad; su regla concreta es para descenso del gradiente sin la
+normalización por peso de AdaGrad, así que aquí se toma solo el principio y la dependencia se mide.
+
+\begin{table}[H]
+  \centering
+  \caption{Mediana entre 20 semillas del MSE de entrenamiento en la época 50, sin momentum.}
+  \label{tab:s3-alpha}
+  \small
+  \begin{tabular}{@{}rrrrr@{}}
+    \toprule
+    & \multicolumn{2}{c}{Separable} & \multicolumn{2}{c}{No separable} \\
+    \cmidrule(lr){2-3} \cmidrule(lr){4-5}
+    $\alpha$ & $M = 2$ & $M = 20$ & $M = 2$ & $M = 20$ \\
+    \midrule
+    0.003 & 0.252 & 0.116 & 0.279 & 0.190 \\
+    0.01  & 0.175 & 0.0166 & 0.252 & 0.126 \\
+    0.03  & 0.0893 & 0.00217 & 0.184 & 0.0890 \\
+    0.1   & 0.0232 & $3.94 \cdot 10^{-4}$ & 0.118 & 0.0695 \\
+    0.3   & 0.0152 & $1.74 \cdot 10^{-5}$ & 0.112 & 0.0653 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\linewidth]{s3-alpha_1.png}
+  \caption{MSE final de entrenamiento en función de $\alpha$ para $M = 2$ y $M = 20$, sin momentum.}
+  \label{fig:s3-alpha}
+\end{figure}
+
+\subsection{Neuronas ocultas y error de entrenamiento}
+
+En los cuatro pares comparables, $M = 20$ termina con menos error de entrenamiento que $M = 2$: en el
+separable, $3.1 \cdot 10^{-5}$ frente a 0.038 con $\gamma = 0.9$ y 0.017 frente a 0.18 con $\gamma = 0$;
+en el no separable, 0.079 frente a 0.13 y 0.13 frente a 0.25. Hay dos causas. La primera es la
+\emph{velocidad}: con AdaGrad, la salida cambia más rápido cuantas más neuronas hay. La segunda es la
+\emph{capacidad}: con $M = 2$ la frontera de decisión combina solo dos transiciones suaves, una por
+neurona; eso basta para separar con una recta, pero limita la frontera curva de las medias lunas, y con
+más neuronas una capa oculta puede aproximar fronteras más complejas \cite{hornik1989}.
+
+El recorte agrega un límite. Con $|w| \le \maxw$ y $|y^o_m| \le 1$, $|a^s| \le (M + 1)\maxw$. Con $M = 2$
+y $\maxw = 1$, la salida queda entre $\sigma(-3) \approx 0.047$ y $\sigma(3) \approx 0.953$, y aun
+clasificando todo bien el MSE no puede bajar de $(1 - \sigma(3))^2 \approx 2.2 \cdot 10^{-3}$; con
+$M = 20$ el límite, $|a^s| \le 21$, no restringe en la práctica. En la época 50 ese piso todavía no se
+alcanza (el menor MSE de $M = 2$ es 0.015, con $\alpha = 0.3$), pero con más épocas limitaría a la red
+pequeña.
+
+Además, $M = 20$ da resultados más estables entre semillas: en el no separable con $\gamma = 0.9$, la
+desviación estándar del MSE final de entrenamiento es 0.004 con $M = 20$ y 0.035 con $M = 2$. Reducir el
+error de entrenamiento no garantiza generalizar mejor \cite{barron1994}; aquí la validación sigue al
+entrenamiento porque 50 épocas con $\alpha = 0.01$ no alcanzan para sobreajustar 240 muestras.
+
+\subsection{Investigación: neuronas ocultas frente a neuronas de entrada}
+
+\paragraph{Pregunta.} ¿Puede ajustarse la cantidad de neuronas de la capa oculta $M$ en función de las
+neuronas de la capa de entrada $D$?
+
+\paragraph{Lo que dice la literatura.}
+\begin{itemize}
+  \item \textbf{Existe una red suficiente, pero el teorema no dice de qué tamaño.} Hornik, Stinchcombe y
+    White \cite{hornik1989} demostraron que una red con una sola capa oculta puede aproximar cualquier
+    función con la precisión deseada si tiene suficientes neuronas ocultas. El resultado garantiza
+    existencia; no da una fórmula para $M$.
+  \item \textbf{Las cotas para memorizar los datos dependen de $N$, no de $D$.} Sartori y Antsaklis
+    \cite{sartori1991} muestran que una capa oculta con $p - 1$ neuronas basta para ajustar exactamente
+    $p$ patrones. Huang \cite{huang2003} obtiene, para redes con dos capas ocultas, que unas
+    $2\sqrt{(m + 2)N}$ neuronas ocultas aprenden $N$ muestras distintas, con $m$ salidas. En ambos casos
+    la dimensión de entrada no aparece en la cota, y ajustar exactamente el entrenamiento no garantiza
+    generalizar.
+  \item \textbf{Cuando se busca generalizar, $D$ sí aparece.} Barron \cite{barron1994} acota el error
+    cuadrático medio integrado de una red de una capa oculta con $n$ nodos, entrenada con $N$
+    observaciones de dimensión $d$, por $O(C_f^2 / n) + O\big(\tfrac{nd}{N} \log N\big)$, donde $C_f$
+    mide la complejidad de la función objetivo. El primer término (aproximación) baja al agregar
+    neuronas; el segundo (estimación) crece con $nd$, del orden del número de pesos de la capa oculta. El
+    balance se alcanza con $n \sim C_f \big(N / (d \log N)\big)^{1/2}$: con el mismo número de muestras,
+    más entradas justifican \emph{menos} neuronas ocultas, no más.
+  \item \textbf{En la práctica no hay una regla exacta.} Sheela y Deepa \cite{sheela2013} revisan unos
+    20 años de métodos para fijar el número de neuronas ocultas y comparan 101 criterios; advierten que
+    una elección arbitraria produce sobreajuste o subajuste. Stathakis \cite{stathakis2009} concluye que
+    no existe una solución exacta y busca la arquitectura con un algoritmo genético que favorece
+    soluciones precisas y compactas.
+\end{itemize}
+
+\paragraph{Conclusión.} $D$ puede orientar la elección de $M$, pero no como única variable: el tamaño
+adecuado depende también del número de muestras $N$, de las salidas $K$ y de la complejidad de la
+frontera de decisión. Las reglas basadas solo en $D$ son heurísticas de partida; $M$ debe calibrarse con
+un conjunto de validación, como se hace en la \cref{sec:l2}.

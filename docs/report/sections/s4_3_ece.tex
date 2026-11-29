@@ -1,0 +1,70 @@
+\section{Error de calibración esperado}
+\label{sec:ece}
+
+\subsection{Definición}
+
+Según el material de apoyo \cite{material}, dado un estimador $s(\vec x_i)$ y un conjunto de prueba con
+$N$ observaciones etiquetadas, los puntajes se reparten en cubetas $B_1, \dots, B_{n_b}$. Para cada
+cubeta, $\overline{\mathrm{acc}}(B_m)$ es la tasa de aciertos y $\bar s(B_m)$ el puntaje promedio de sus
+observaciones:
+\begin{equation}
+  \mathrm{ECE} = \sum_{m=1}^{n_b} \frac{|B_m|}{N}\, \big|\overline{\mathrm{acc}}(B_m) - \bar s(B_m)\big|.
+\end{equation}
+Las cubetas vacías se ignoran. El material supone puntajes en $[0, 1]$ y, si no lo están, propone medir la
+correlación de Pearson entre incertidumbre y tasa de aciertos.
+
+\subsection{Decisiones}
+
+\begin{enumerate}
+  \item \textbf{Puntaje.} La incertidumbre del ensamble es una varianza: no está acotada y crece cuando el
+    modelo es \emph{menos} confiable, mientras que $\overline{\mathrm{acc}}$ mide aciertos. Se usa la
+    confianza $s = 1 - u_{\text{norm}}$, con $u_{\text{norm}}$ la incertidumbre normalizada min-max al
+    rango del conjunto evaluado o a un rango dado.
+  \item \textbf{Complemento.} Se reporta además la correlación de Pearson entre la incertidumbre y el
+    acierto (1 o 0), la alternativa que ofrece el material. Un buen estimador da un valor negativo: más
+    incertidumbre, menos aciertos.
+  \item \textbf{Cubetas.} 10 de igual ancho en $[0, 1]$, como en la figura del material, configurables. La
+    cubeta $m$ cubre $[m/n_b, (m+1)/n_b)$ y la última incluye el 1.
+  \item \textbf{Firma.} La tasa de aciertos necesita las predicciones, que la firma
+    \cod{calculate_expected_calibration_error(X, y, uncertainties)} no recibe. Se agrega el parámetro
+    \cod{predictions}: las etiquetas que el ensamble predice a partir de la salida de su última capa antes
+    de la activación, como pide el enunciado; ese cálculo pertenece a la \cref{sec:ensamble}. $X$ se
+    conserva por la firma pedida y solo se usa para verificar el número de observaciones.
+\end{enumerate}
+
+\subsection{Funciones y pruebas}
+
+\cod{uncertainty_to_confidence} convierte la incertidumbre en confianza; \cod{calibration_bins} reparte
+las confianzas en cubetas y calcula su tamaño, confianza media y tasa de aciertos;
+\cod{calculate_expected_calibration_error} calcula el ECE y \cod{uncertainty_accuracy_correlation}, la
+correlación de Pearson. Las 13 pruebas (\cref{tab:s4-3-pruebas}) usan datos construidos a mano y pasan.
+
+\begin{table}[H]
+  \centering
+  \caption{Pruebas del ECE (13 en total).}
+  \label{tab:s4-3-pruebas}
+  \small
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.3\linewidth}
+      >{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.27\linewidth}@{}}
+    \toprule
+    Función & Prueba & Resultado esperado \\
+    \midrule
+    \cod{uncertainty_to_confidence} & Incertidumbres $[0, 2, 1]$ & $[1, 0, 0.5]$ \\
+      & Rango fijo $(0, 1)$ con $[0.25, 1.5]$ & $[0.75, 0]$ (se recorta) \\
+      & Incertidumbre constante & Todas valen 1 \\
+      & Incertidumbre negativa & \cod{ValueError} \\
+    \cod{calibration_bins} & Confianzas $[0.05, 0.15, 0.15, 1]$, aciertos $[1, 0, 1, 1]$ & Conteos 1, 2 y 1
+      en las cubetas 0, 1 y 9; tasa 0.5 en la 1 \\
+      & Confianza 1.2 & \cod{ValueError} \\
+    \cod{calculate_expected_calibration_error} & 4 observaciones con confianza 0.75 y 3 aciertos; 4 con 0.25
+      y 1 & $\mathrm{ECE} = 0$ \\
+      & 10 con confianza 0.95 y 8 aciertos; 10 con 0.55 y 5 & $0.5 \cdot 0.15 + 0.5 \cdot 0.05 = 0.10$ \\
+      & Confianza 1 y todas incorrectas & $\mathrm{ECE} = 1$ \\
+      & Incertidumbres $[0, 10]$ sin rango, la primera correcta & $\mathrm{ECE} = 0$ (normaliza y
+      orienta) \\
+      & Longitudes distintas & \cod{ValueError} \\
+    \cod{uncertainty_accuracy_correlation} & Las dos incertidumbres altas fallan & $r = -1$ \\
+      & Todas correctas & Indefinida (NaN) \\
+    \bottomrule
+  \end{tabularx}
+\end{table}

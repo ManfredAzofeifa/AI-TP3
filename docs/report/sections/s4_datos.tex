@@ -1,0 +1,86 @@
+\section{Detector de ataques: preparación de UNSW-NB15}
+\label{sec:datos}
+
+\subsection{Origen y contenido de los datos}
+
+Se usan los dos CSV particionados oficiales de UNSW-NB15 \cite{moustafa2015}, descargados de la página
+del conjunto de datos de UNSW Canberra: \cod{UNSW_NB15_training-set.csv} (175\,341 filas) y
+\cod{UNSW_NB15_testing-set.csv} (82\,332 filas). Como pide el enunciado, se unen en un solo conjunto de
+257\,673 filas y se vuelven a particionar: 80/20 en la \cref{sec:l2} y 70/30 en la
+\cref{sec:evaluacion}. Los archivos están versionados en el repositorio junto con su suma SHA-256, que el
+notebook comprueba antes de usarlos.
+
+\begin{itemize}
+  \item \textbf{Clase:} \cod{label}, con 1 = ataque. Hay 164\,673 ataques y 93\,000 tráficos normales
+    (63.9~\% de ataques), y \cod{attack_cat} vale \cod{Normal} exactamente cuando \cod{label} es 0.
+  \item \textbf{Columnas excluidas:} \cod{id}, que es un número de fila que se repite entre los dos
+    archivos; \cod{label}, que es la clase, y \cod{attack_cat}, que la revela.
+  \item \textbf{Atributos:} 42, de los cuales 39 son numéricos y 3 categóricos: \cod{proto} (133 valores),
+    \cod{service} (13) y \cod{state} (11). El valor \cod{-} de \cod{service}, sin servicio identificado,
+    se trata como una categoría más. No hay valores faltantes ni columnas numéricas con negativos.
+\end{itemize}
+
+\paragraph{Duplicados.} 103\,575 filas (40.2~\%) repiten exactamente los atributos y la etiqueta de otra
+fila, y 414 grupos de filas tienen atributos idénticos con etiquetas distintas. Se decidió conservar todas
+las filas, porque el enunciado pide usar los datos provistos. La consecuencia es que, en las particiones
+80/20, el 45.2~\% de las filas de prueba (entre 44.9~\% y 45.5~\%) tiene una copia exacta de sus atributos
+en entrenamiento, y en las 70/30, el 44.5~\%. Para esas filas el modelo no generaliza, sino que reconoce lo
+que ya vio, así que la tasa de aciertos, el F1 y el ECE de las secciones siguientes son optimistas.
+
+\subsection{Preprocesamiento}
+
+\cod{split_unsw(df, test_size, seed)} parte el conjunto con \cod{train_test_split}, estratificando por
+\cod{label}, y \cod{preprocess_unsw(train_df, test_df, l2)} produce las matrices $X$ (float64,
+$n \times D$) y los vectores de etiquetas. Todo lo que se ajusta a los datos (las categorías, las medias y
+las desviaciones) sale solo de entrenamiento y después se aplica a prueba:
+\begin{enumerate}
+  \item \textbf{One-hot} de \cod{proto}, \cod{service} y \cod{state}: una columna 0/1 por categoría vista
+    en entrenamiento. Una categoría que solo aparece en prueba deja ese bloque en ceros.
+  \item \textbf{log1p}, $x \mapsto \ln(1 + x)$, en las columnas numéricas sin negativos en entrenamiento
+    (las 39). Varios atributos van de 0 hasta unos $10^9$, y el logaritmo comprime esas colas para que
+    unos pocos valores enormes no dominen el paso siguiente.
+  \item \textbf{z-score} de las numéricas, $z = (x - \mu) / \sigma$, con $\mu$ y $\sigma$ de entrenamiento
+    ($\sigma = 1$ si una columna es constante). Sin este paso, la tangente hiperbólica de la red se
+    saturaría.
+  \item \textbf{Normalización L2 por fila}, solo si se pide: $\vec x \mapsto \vec x / \lVert \vec x
+    \rVert_2$ sobre la fila completa, numéricas y one-hot.
+\end{enumerate}
+$X$ lleva primero las 39 numéricas y luego los bloques one-hot. Con la primera partición 80/20 resultan
+$D = 195$ columnas (39 numéricas y 156 one-hot), 206\,138 filas de entrenamiento y 51\,535 de prueba, con
+63.91~\% de ataques en ambas. Las 30 particiones 80/20 usan las semillas 4000 a 4029, y las 10 particiones
+70/30, las semillas 4500 a 4509.
+
+\subsection{Pruebas}
+
+Las 21 pruebas de la preparación no usan los CSV reales, sino \cod{DataFrame} sintéticos de pocas filas,
+con resultados calculados a mano, y archivos temporales (\cref{tab:s4-datos-pruebas}). Se introdujeron a
+propósito siete errores: partición sin estratificar, z-score ajustado con prueba, $\sigma = 0$ sin
+reemplazar, log1p en una columna con negativos, categorías tomadas también de prueba, L2 solo sobre las
+numéricas y duplicados comparados incluyendo \cod{id}. Cada uno hizo fallar al menos una prueba.
+
+\begin{table}[H]
+  \centering
+  \caption{Pruebas de la preparación de datos (21 en total).}
+  \label{tab:s4-datos-pruebas}
+  \small
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.2\linewidth}X@{}}
+    \toprule
+    Funciones & Qué comprueban \\
+    \midrule
+    \cod{load_unsw_nb15} & Une los dos archivos con un índice nuevo y lee un CSV con BOM; la opción sin
+      duplicados quita solo las copias exactas y conserva las filas con etiqueta contradictoria; un
+      archivo faltante o columnas distintas dan error. \\
+    \cod{split_unsw} & Particiones disjuntas que cubren todo, con los tamaños pedidos; conservan la
+      proporción de clases en 80/20 y 70/30; reproducibles con la misma semilla y distintas con otra;
+      rechaza tamaños fuera de $(0, 1)$. \\
+    \cod{preprocess_unsw} & log1p y z-score coinciden con un cálculo a mano, con media y desviación de
+      entrenamiento aplicadas a prueba; el one-hot usa solo categorías de entrenamiento; formas y tipos;
+      \cod{id}, \cod{attack_cat} y \cod{label} no influyen en $X$; $\sigma = 0$ no produce \cod{NaN};
+      una columna con negativos no recibe log1p; con L2, cada fila es la fila sin L2 dividida entre su
+      norma. \\
+    Auxiliares & Sumas SHA-256 conocidas; detección de archivos distintos de los registrados; columnas de
+      atributos, one-hot, normalización L2, etiquetas y superposición entre particiones en casos
+      pequeños. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}

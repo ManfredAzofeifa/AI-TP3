@@ -1,0 +1,120 @@
+\section{Ensamble y cuantificación de incertidumbre}
+\label{sec:ensamble}
+
+\subsection{Método}
+
+Según el material de apoyo del curso \cite{material}, el conjunto de entrenamiento $D$ se divide en $N$
+particiones $D_1, \dots, D_N$ y se entrena un modelo independiente por partición, $f_{W_m} = T(D_m)$. El
+ensamble aproxima la distribución $p(W \mid D)$, y la incertidumbre de una entrada $\vec x^*$ se mide con
+la varianza de las $N$ predicciones:
+\begin{equation}
+  u(\vec x^*) = \frac{1}{N - 1} \sum_{m=1}^{N} \big(f_{W_m}(\vec x^*) - \bar f(\vec x^*)\big)^2, \qquad
+  \bar f(\vec x^*) = \frac{1}{N} \sum_{m=1}^{N} f_{W_m}(\vec x^*).
+\end{equation}
+
+\paragraph{Miembros.} Cada miembro es un clasificador de mínimos cuadrados \cite[sec.~4.1.3]{bishop2006},
+un vector $\vec w_m \in \mathbb R^{D+1}$ con el sesgo en la posición 0. Con objetivos
+$t_i = 2y_i - 1 \in \{-1, +1\}$, el miembro $m$ minimiza el error cuadrático sobre su partición:
+\begin{equation}
+  \vec w_m = \arg\min_{\vec w} \sum_{i \in D_m} \big(\vec w^\top \tilde{\vec x}_i - t_i\big)^2, \qquad
+  \tilde{\vec x}_i = [1, \vec x_i].
+\end{equation}
+Como pide el enunciado, el puntaje de cada miembro es la salida del producto punto,
+$f_{W_m}(\vec x) = \vec w_m^\top \tilde{\vec x}$, antes de la función de activación (el signo, que da la
+clase).
+
+\subsection{Decisiones}
+
+\begin{enumerate}
+  \item \textbf{Una salida con objetivos $\pm 1$.} La clase es binaria, y con una sola salida la varianza
+    es un escalar por observación, que es lo que recibe el ECE de la \cref{sec:ece}.
+  \item \textbf{Solución de norma mínima.} Los bloques one-hot suman 1, igual que la columna del sesgo,
+    así que $\tilde X^\top \tilde X$ es singular y la ecuación normal no se puede usar. Además, con
+    $N = 1000$ cada miembro recibe unas 180 filas para cerca de 196 pesos, y el sistema tiene infinitas
+    soluciones. Se usa \cod{numpy.linalg.lstsq}, basado en la SVD, que devuelve la solución de norma
+    mínima $\vec w_m = \tilde X_m^+ \vec t_m$, con $\tilde X_m^+$ la pseudoinversa. No agrega
+    hiperparámetros y, cuando la solución es única, coincide con la ecuación normal.
+  \item \textbf{SVD de respaldo.} En macOS, con el LAPACK de Apple Accelerate, \cod{lstsq} no converge en
+    un miembro de la \cref{sec:evaluacion} (una matriz de $1804 \times 195$ y rango 126). En ese caso se
+    calcula la misma solución con una SVD explícita y el umbral de valores singulares de \cod{lstsq},
+    $s_i > s_1 \max(n, D + 1)\, \epsilon$. En los demás miembros de esa partición, esta SVD coincide con
+    \cod{lstsq} con una diferencia relativa de a lo sumo $7 \cdot 10^{-13}$ y da las mismas predicciones.
+    En Linux, con OpenBLAS, \cod{lstsq} sí resuelve ese miembro. Con el umbral por omisión de \cod{pinv},
+    la norma de la solución llegaba a $10^{11}$.
+  \item \textbf{Particiones disjuntas y aleatorias.} Las filas de entrenamiento se reordenan al azar con
+    una semilla y se reparten en $N$ partes disjuntas cuyos tamaños difieren en una fila como máximo. Cada
+    fila entrena a un único miembro.
+  \item \textbf{Firma de \cod{quantify_uncertainty_ensemble(x, model, N=10)}.} El enunciado no define
+    \cod{model}: aquí es el ensamble ya entrenado por \cod{train_ensemble}, que se reutiliza para
+    cualquier entrada. $N$ debe coincidir con su número de miembros. $x$ puede ser una observación (se
+    devuelve un número) o una matriz $n \times D$ (un vector de $n$ valores).
+  \item \textbf{Predicción del ensamble.} Ataque si $\bar f(\vec x) \ge 0$ y normal si no, con los mismos
+    puntajes previos a la activación que la varianza.
+\end{enumerate}
+
+Con pocas filas por miembro, los miembros pueden discrepar mucho lejos de sus datos y aparecen varianzas
+atípicas grandes. Es lo esperado de un estimador de incertidumbre epistémica con poca información, y la
+\cref{sec:evaluacion} lo tiene en cuenta al normalizar la varianza.
+
+\subsection{Funciones y pruebas}
+
+\begin{table}[H]
+  \centering
+  \caption{Funciones del ensamble.}
+  \label{tab:s4-2-funciones}
+  \small
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.33\linewidth}X@{}}
+    \toprule
+    Función & Qué hace \\
+    \midrule
+    \cod{train_ensemble(X, y, N=10, seed=None)} & Reparte las filas en $N$ particiones y ajusta un miembro
+      en cada una. Devuelve la matriz de pesos $W$ ($N \times (D + 1)$), $N$, las filas de cada partición
+      y la semilla. \\
+    \cod{run_ensemble_uq(X, model, return_predictions=False)} & Varianza muestral de los puntajes de los
+      $N$ miembros para cada fila y, si se pide, las etiquetas del signo del puntaje medio. Procesa $X$ por
+      bloques para no guardar la matriz $n \times N$ completa, que con $N = 1000$ ocuparía unos 0.6~GB. \\
+    \cod{quantify_uncertainty_ensemble(x, model, N=10)} & Comprueba que el ensamble tenga $N$ miembros y
+      devuelve la varianza. \\
+    \cod{s4_2_minimos_cuadrados(X, y)} & Ajusta un miembro con la solución de norma mínima, con la SVD de
+      respaldo. \\
+    \cod{s4_2_particiones}, \cod{s4_2_puntajes}, \cod{s4_2_con_sesgo}, \cod{s4_2_objetivos} &
+      Particiones disjuntas; puntajes $\tilde X W^\top$; columna de sesgo; objetivos $\pm 1$. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Las 18 pruebas usan datos sintéticos pequeños y ensambles armados a mano:
+\begin{itemize}
+  \item \textbf{Mínimos cuadrados:} un miembro recupera un separador exacto; con rango completo coincide
+    con la ecuación normal; con columnas colineales reparte el peso por igual (norma mínima); con menos
+    filas que pesos interpola los objetivos y coincide con la pseudoinversa. La SVD de respaldo coincide
+    con \cod{lstsq} con rango deficiente, también en una matriz con un valor singular de
+    $2 \cdot 10^{-15}$, y se usa sin cambiar el resultado cuando \cod{lstsq} falla.
+  \item \textbf{Auxiliares:} sesgo en la posición 0; objetivos $\pm 1$ y rechazo de otros valores;
+    particiones disjuntas, que cubren todo, con tamaños que difieren en 1 como máximo, reproducibles, y
+    rechazo de $N < 2$, $N > n$ y $N$ no entero.
+  \item \textbf{\cod{train_ensemble}:} el miembro $m$ es exactamente el clasificador de la partición $m$;
+    forma documentada y reproducibilidad.
+  \item \textbf{\cod{run_ensemble_uq}:} con tres miembros conocidos ($f_1 = x$, $f_2 = 3x$,
+    $f_3 = 1 + 2x$), la varianza y la predicción coinciden con un cálculo a mano; miembros idénticos dan
+    varianza 0; procesar por bloques no cambia el resultado.
+  \item \textbf{\cod{quantify_uncertainty_ensemble}:} un número para una observación y un vector para una
+    matriz; exige que $N$ coincida. Como estimador de incertidumbre, con entrenamiento concentrado en
+    $[-1, 1]$, la varianza en $x = 50$ supera más de 100 veces la de $x = 0$, porque las rectas de los
+    miembros casi coinciden cerca de los datos y se separan lejos de ellos.
+\end{itemize}
+Se introdujeron a propósito diez errores (varianza dividida entre $N$, objetivos 0/1, puntajes después de
+la activación, sesgo en la última columna, particiones con reemplazo, miembros entrenados con todos los
+datos, ridge en lugar de norma mínima, predicción constante, $N$ sin validar y bloques mal indexados) y
+cinco más en la SVD de respaldo (respaldo con ceros, umbral de $10^{-15}$, sin umbral, $V$ sin transponer y
+sin capturar el error de \cod{lstsq}). Cada uno hizo fallar al menos una prueba.
+
+\subsection{Demostración con UNSW-NB15}
+
+Con la primera partición 70/30 (semilla 4500; 180\,371 filas de entrenamiento y 77\,302 de prueba, con
+$D = 194$ en esta partición) y $N = 10$, cada miembro recibe 18\,037 o 18\,038 filas. La tasa de aciertos
+del ensamble en prueba es 0.9097, y la de sus miembros, entre 0.9081 y 0.9106. La varianza tiene mediana
+$5.9 \cdot 10^{-4}$, percentil 99 de $1.4 \cdot 10^{-2}$ y máximo 0.91: la cola larga de la que habla la
+segunda decisión. La varianza media es $1.44 \cdot 10^{-3}$ en las predicciones correctas y
+$3.23 \cdot 10^{-3}$ en las incorrectas, más del doble: el estimador asigna más incertidumbre a los
+errores, como debe.
