@@ -3,7 +3,8 @@
 Estado al **27 de noviembre de 2026**: T0 (acuerdos, contratos, entorno fijado
 y configuración común), T1a (clase `Multilayer_perceptron` de §1), T1b (XOR de
 §2) y T4 (§4.1, clasificador UNSW-NB15 y decisión sobre L2: `USE_L2 = False`)
-integradas en `main`. En `main` están además la investigación de §3.2 b y el
+integradas en `main`. T7 (§4.4, P3) está en `main` (2026-11-27) y T8 (ejecución final, P1) se integró el
+2026-11-28: desde entonces el notebook de `main` lleva las salidas de esa ejecución. En `main` están además la investigación de §3.2 b y el
 ECE de §4.3. T3 (preparación de datos UNSW-NB15, P3) está integrada en `main` (2026-11-25):
 los dos CSV de UNSW-NB15 están versionados en `data/raw/unsw_nb15/`. T2a y T2b (§3, P2) están
 integradas en `main` (2026-11-26). T5 (§4.2 ensamble, P3) está en `main` (merge `72d7d36`,
@@ -32,12 +33,17 @@ El encabezado de §4 anuncia 60 puntos, pero sus incisos suman 50; ver D7.
 
 | Persona | Tarea | Rama | Estado |
 | --- | --- | --- | --- |
-| P1 | T8 (en curso) | `p1/t8-ejecucion-final` | Reservada el 2026-11-27: ejecución final en macOS arm64 (Apple M2 Pro), análisis de §2 y §4.1 con sus números y captura de §1. T4 integrada en `main` el 2026-11-26 (`USE_L2 = False`). Observaciones de P2 sobre T1a y T1b atendidas el 2026-11-26. Revisiones de T3 (P3, con D9) y T2b (P2) hechas el 2026-11-26, sin errores (ver registro). Pendientes propios: los análisis con números de §2 y §4.1 y la captura de §1, en T8 |
+| P1 | T9 (siguiente) | — | T8 integrada en `main` el 2026-11-28: ejecución final en macOS arm64 (Apple M2 Pro), con salidas versionadas, figuras en `results/figures/`, análisis de §2 y §4.1, cabeceras y tiempos de §3 y §4.4 actualizados y captura de §1. Agregada la SVD de respaldo de §4.2 (D11). Pendiente: revisión de P2 y P3 (ver «Siguiente acción») |
 | P2 | Revisiones (T5 y T7) | — | D10 aceptada por P1 y P3 y su revisión integrada en `main` el 2026-11-26. T2a y T2b integradas en `main` el 2026-11-26 (§3 completa; los números del análisis se revisan en T8). Entorno fijado, nbdime y PyCharm (ciclo *Clear All Outputs* incluido) comprobados en Linux x86_64. Entorno fijado y nbdime comprobados en Windows 11 el 2026-11-26: SciPy ya no está bloqueado y el notebook completo se ejecuta sin errores |
 | P3 | T8 (revisión) | — | T7 integrada en `main` el 2026-11-27; la interpretación de D7 y D12 queda para revisión de P2, y el párrafo de tiempos de `s4-4-analisis`, para T8 (ver registro). T5 integrada en `main` el 2026-11-26 (merge `72d7d36`); D11 pendiente de revisión de P2. T3 integrada en `main` el 2026-11-25. Entorno fijado, nbdime y PyCharm configurados en Linux: PC con SteamOS (2026-11-25) y portátil con Zorin OS 18.1, con PyCharm en Flatpak (2026-11-27) |
 
-- **Siguiente acción:** T7 está en `main` (2026-11-27), con `USE_L2 = False` (y el comentario de
-  `s4-2-demostracion` actualizado): empieza T8 (P1 integra) y P2 revisa la interpretación de D7 y D12. §3 (T2a y T2b) y la revisión de D10 ya están en `main`; D10 está aceptada. P2 ya
+- **Siguiente acción:** T8 está en `main` (2026-11-28) y empieza T9 (informe LaTeX). Revisiones
+  pendientes de T8: P2 revisa `s2-analisis`, `s4-1-analisis` y la cabecera de `s3-analisis`; P3 revisa la
+  SVD de respaldo de `s4_2_minimos_cuadrados` (D11) y los cambios de `s4-4-planteamiento` y `s4-4-analisis`
+  (cabecera, tiempos de la ejecución final y conclusión). **Desde T8 el notebook de `main` lleva salidas:**
+  un cambio solo de Markdown se hace sobre ese notebook sin borrarlas; un cambio de código obliga a repetir
+  la ejecución completa desde un kernel limpio (unos 18 min en el M2 Pro) y a revisar los números citados.
+  P2 revisa además la interpretación de D7 y D12. §3 (T2a y T2b) y la revisión de D10 ya están en `main`; D10 está aceptada. P2 ya
   comprobó el entorno fijado en Linux (con PyCharm) y en Windows, donde SciPy ya carga
   (casilla de T0). Los dos CSV de T3 llegan con el pull, en `data/raw/unsw_nb15/`; P1 revisó
   T3 y D9 y los aceptó (2026-11-26). **Ojo:** `main` se
@@ -355,19 +361,20 @@ repiten entre secciones.
   función para cubrir la regla general del PDF: 20 pruebas, de dos a cuatro
   por función, incluida una comprobación del gradiente con diferencias
   centrales para K = 3 y K = 1 (`s1-pruebas`).
-- [ ] Captura de la prueba de entrenamiento como adjunto de la celda Markdown
+- [x] Captura de la prueba de entrenamiento como adjunto de la celda Markdown
   `s1-captura-entrenamiento`: se toma en T8, con el código entregado
-  (acordado en T1a).
+  (acordado en T1a). Tomada en PyCharm el 2026-11-28; también en `results/figures/s1_pruebas_pycharm.png`.
 - [x] Integrar en `main` (2026-11-23): desbloquea T2b y T4.
-- [ ] Avisar a P2 y P3 de que T1a está en `main`.
+- [x] Avisar a P2 y P3 de que T1a está en `main`: sin aviso registrado, pero ya no hace falta (P2 y P3
+  usaron la red en T2b, T5 y T7).
 - [x] Revisión de P2 (2026-11-26): sin errores; ver el registro de trabajo.
 - [x] P1: decidir sobre el recorte con momentum (revisión de P2): un peso recortado
   sigue acumulando `v` y puede quedar varias épocas en el límite. **Decidido el 2026-11-26:
   se documenta y no se cambia el código** (párrafo «Recorte y momentum» en `s1-derivacion`,
   prueba `test_recorte_conserva_el_momentum` y fracción de pesos en el límite por corrida en
   `s4-1-corridas`). Comprobado: en un peso aislado con α = 0.1 y γ = 0.9, `v` llegó a unos 2.9 α y
-  el peso quedó 7 épocas en el límite; en §4.1 (γ = 0.9, `max_weights` = 1), unos dos tercios de
-  `W_o` terminan en ±1.
+  el peso quedó 7 épocas en el límite; en §4.1 (γ = 0.9, `max_weights` = 1), en la ejecución final de T8
+  terminan en ±1 el 54.7 % de `W_o` sin L2 y el 59.7 % con L2 (antes se registró «unos dos tercios»).
 
 ### T1b — P1: XOR (fase 1, requiere T1a)
 
@@ -382,8 +389,8 @@ repiten entre secciones.
 - [x] Reportar predicciones de las cuatro entradas, criterio de error cero y
   número de iteraciones de convergencia; distinguir clasificación y MSE (D5)
   (`s2-convergencia`).
-- [ ] Redactar en T8 el análisis con números (`s2-analisis`), con la
-  ejecución final.
+- [x] Redactar en T8 el análisis con números (`s2-analisis`), con la
+  ejecución final (2026-11-28).
 - [x] Integrar en `main`.
 
 ### T2a — P2: datos R² y código del experimento (fase 1)
@@ -424,7 +431,8 @@ repiten entre secciones.
 - [x] Integrar la revisión de D10 en `main` (2026-11-26); P1 y P3 aceptaron D10.
 - [x] Revisión de P1 (2026-11-26): sin errores; los números citados en `s3-analisis` se reproducen
   en macOS arm64. Sugerencia opcional para P2 en el registro de trabajo.
-- [ ] Revisar en T8 que los números citados en `s3-analisis` coincidan con la ejecución final.
+- [x] Revisar en T8 que los números citados en `s3-analisis` coincidan con la ejecución final: coinciden
+  todos; solo se cambió la cabecera (2026-11-28).
 
 ### T3 — P3: preparación de datos UNSW-NB15 (fase 1)
 
@@ -459,9 +467,9 @@ repiten entre secciones.
   acordada si usar L2 en el resto del proyecto (`s4-1-comparacion`): sin L2.
 - [x] Registrar la decisión en la configuración común (`USE_L2 = False`),
   ejecutar desde cero e integrar en `main` (2026-11-26).
-- [ ] Avisar a P3 de la decisión (T7).
-- [ ] Redactar en T8 el análisis con números (`s4-1-analisis`), con la
-  ejecución final.
+- [x] Avisar a P3 de la decisión (T7): P3 la aplicó en T7 (`l2=USE_L2`).
+- [x] Redactar en T8 el análisis con números (`s4-1-analisis`), con la
+  ejecución final (2026-11-28).
 
 ### T5 — P3: ensamble y cuantificación de incertidumbre (fase 1)
 
@@ -514,27 +522,31 @@ repiten entre secciones.
 - [x] Actualizar el comentario de `s4-2-demostracion`, que todavía suponía `USE_L2 = None`.
 - [x] Ejecutar desde cero e integrar en `main` (2026-11-27).
 - [ ] Revisión de P2: interpretación de D7 y D12.
-- [ ] Revisar en T8 que los números de `s4-4-analisis` coincidan con la ejecución final (los
+- [x] Revisar en T8 que los números de `s4-4-analisis` coincidan con la ejecución final (los
   tiempos cambian de una máquina a otra). En la prueba de P3 en PyCharm el ECE coincidió, pero los
   tiempos fueron unas seis veces mayores y la diferencia de tiempo total entre las N no fue
-  significativa (ver registro): revisar el párrafo de tiempos y la conclusión.
+  significativa (ver registro): revisar el párrafo de tiempos y la conclusión. Hecho en T8 (2026-11-28):
+  ECE, tasas de aciertos, correlaciones y pruebas coinciden; se reescribió el párrafo de tiempos con la
+  ejecución final, se ajustó la conclusión (2.0 a 2.6 veces más) y se corrigió «196 pesos» a 197 (mediana
+  de la ejecución). Pendiente la revisión de P3.
 
 ### T8 — Ejecución final del notebook (P1 integra; revisan los tres)
 
-- [ ] Comprobar que los cuatro apartados del enunciado tienen respuestas,
-  pruebas, referencias, tablas y gráficas dentro del notebook único.
-- [ ] Confirmar que el entorno coincide con `requirements.txt` y ejecutar
+- [x] Comprobar que los cuatro apartados del enunciado tienen respuestas,
+  pruebas, referencias, tablas y gráficas dentro del notebook único (2026-11-28).
+- [x] Confirmar que el entorno coincide con `requirements.txt` y ejecutar
   todo desde un kernel limpio, sin `TP3_QUICK`, con los valores del
   enunciado; registrar máquina, duración, datos, semillas y resultados de
   las pruebas.
-- [ ] Hacer commit del notebook **con** las salidas de esa ejecución en
+- [x] Hacer commit del notebook **con** las salidas de esa ejecución en
   `main` (es la única vez que se versionan), incluida la evidencia de la
   prueba de entrenamiento, y exportar a `results/` solo las figuras y tablas
   necesarias.
-- [ ] Antes de limpiar el kernel para ese commit, tomar en PyCharm el
+- [x] Antes de limpiar el kernel para ese commit, tomar en PyCharm el
   pantallazo de la salida de `s1-pruebas` (líneas de `TestMLPTrain`) y
   adjuntarlo a la celda Markdown `s1-captura-entrenamiento` (§1 d.1).
-- [ ] Revisar en conjunto que el análisis cite los números de esa ejecución.
+- [ ] Revisar en conjunto que el análisis cite los números de esa ejecución: P1 lo comprobó en todas las
+  secciones (2026-11-28); faltan las revisiones de P2 y P3 (ver «Siguiente acción»).
 
 ### T9 — Informe LaTeX y entrega (los tres; P1 integra)
 
@@ -565,7 +577,7 @@ indicadas del PDF; cada fila indica si ya hay acuerdo.
 | D8 | 4–5 | T3, T4, T5, T7 | **Acordado en T0.** «Normalización L2» no está definida y los atributos crudos de UNSW-NB15 van de 0/1 hasta unos 10⁹: sin escalar, la tangente hiperbólica se satura, y una L2 sobre datos crudos borraría casi todos los atributos. Se interpreta como L2 por fila sobre un preprocesamiento base común (one-hot, log1p y z-score); ver el contrato de datos y el protocolo de comparación. |
 | D9 | 4–5 | T3, T4, T5, T7 | **Acordado por P3 en T3 (2026-11-25); revisado y aceptado por P1 (2026-11-26).** En los dos CSV unidos, 103 575 filas (40.2 %) repiten exactamente los atributos y la etiqueta de otra (96 297 son ataques, sobre todo *Generic*), y 414 grupos de atributos idénticos tienen etiquetas distintas. Con las particiones de T3, el 45.2 % de las filas de prueba (media de las 30 particiones 80/20; 44.5 % en las 10 de 70/30) tienen una copia exacta de sus atributos en entrenamiento, así que la tasa de aciertos, el F1 y el ECE resultan optimistas. Se **conservan todas las filas**, como fija el contrato y como pide el enunciado («datos provistos»). La superposición se mide y documenta en el notebook (`s4-datos-carga`), y T4 y T7 la mencionan como limitación al analizar. `load_unsw_nb15(..., drop_duplicates=True)` permite repetir el análisis sin duplicados (154 098 filas, 44.4 % ataques). |
 | D10 | 3–4 | T2a, T2b | **Propuesto por P2 en T2a (2026-11-26); aceptado por P1 y P3 (2026-11-26).** Para §3.2: (1) γ ≠ 0 «a conveniencia» = 0.9, el mismo valor probado en §2; (2) P = 50 iteraciones = 50 épocas en lote completo sobre el 80 % de entrenamiento («todo el conjunto de muestras» se lee como lote completo), con el MSE de validación (20 %) registrado en cada época; (3) «error final de convergencia» = MSE de la época 50, aunque la red no haya convergido; (4) `max_weights`, que el enunciado no fija, se elige entre {0.5, 1, 2, 5} con el MSE final de **entrenamiento** (menor media de las medianas de las 8 combinaciones), sin usar validación; (5) cada combinación se repite con 20 semillas de pesos iniciales derivadas de `SEEDS["s3_r2"]`, las mismas en las 8 combinaciones y con la misma partición, y se reportan mediana, rango intercuartílico, media y desviación estándar. **Revisión de P2 (2026-11-26, rama `p2/t2-d10`):** el criterio de (4) se mantiene, pero elige 1 por poco (media 0.102 frente a 0.115 con 0.5 y 0.116 con 2) y otros criterios razonables no coinciden: la media de los log₁₀ elige 2 y el rango medio, 1. Con los cuatro valores, M = 20 termina con menos error que M = 2 y γ = 0.9 con menos que γ = 0 en los cuatro pares; solo cambia el orden entre b) y c). Se documentan en §3 esa sensibilidad (celda `s3-max-weights-sensibilidad`, sin entrenamientos nuevos), que `max_weights` también fija la escala de la inicialización, que la variabilidad entre semillas refleja solo los pesos iniciales y que el recorte acota la salida (|aˢ| ≤ (M + 1)·`max_weights`; con M = 2 y `max_weights` = 1, el MSE no baja de 2.2·10⁻³, un piso que no se alcanza en la época 50). |
-| D11 | 4–5 | T5, T7 | **Propuesto por P3 en T5 (2026-11-26); pendiente de revisión de P2.** El enunciado pide «modelos de mínimos cuadrados de clasificación» con la salida del producto punto y la firma `quantify_uncertainty_ensemble(x, model, N = 10)`, sin definir `model` ni cómo resolver los mínimos cuadrados. Acuerdos: (1) cada miembro tiene una salida con objetivos t = 2y − 1 ∈ {−1, +1}; su puntaje es w·[1, x], sin activación (la activación sería el signo); (2) se resuelve con `numpy.linalg.lstsq` (solución de **norma mínima**): los bloques one-hot suman 1 como el sesgo, así que XᵀX es singular (rango 189 de 195 en una partición 70/30), y con N = 1000 cada miembro tiene unas 180 filas para unos 195 pesos. Una prueba exploratoria con ridge λ = 1 dio aciertos y ECE casi iguales, pero agrega un hiperparámetro; con norma mínima y N = 1000 aparecen varianzas atípicas grandes, propias de miembros con poca información; (3) particiones disjuntas y aleatorias (`array_split` de una permutación con `SEEDS["s4_2_ensamble"]`), como describe el material; (4) `model` es el ensamble que devuelve `train_ensemble` y `N` debe coincidir con su número de miembros (si no, `ValueError`); `x` puede ser (D,) o (n, D); (5) la predicción del ensamble es el signo del puntaje medio (las `predictions` de D6). |
+| D11 | 4–5 | T5, T7 | **Propuesto por P3 en T5 (2026-11-26); pendiente de revisión de P2.** El enunciado pide «modelos de mínimos cuadrados de clasificación» con la salida del producto punto y la firma `quantify_uncertainty_ensemble(x, model, N = 10)`, sin definir `model` ni cómo resolver los mínimos cuadrados. Acuerdos: (1) cada miembro tiene una salida con objetivos t = 2y − 1 ∈ {−1, +1}; su puntaje es w·[1, x], sin activación (la activación sería el signo); (2) se resuelve con `numpy.linalg.lstsq` (solución de **norma mínima**): los bloques one-hot suman 1 como el sesgo, así que XᵀX es singular (rango 189 de 195 en una partición 70/30), y con N = 1000 cada miembro tiene unas 180 filas para unos 195 pesos. Una prueba exploratoria con ridge λ = 1 dio aciertos y ECE casi iguales, pero agrega un hiperparámetro; con norma mínima y N = 1000 aparecen varianzas atípicas grandes, propias de miembros con poca información; (3) particiones disjuntas y aleatorias (`array_split` de una permutación con `SEEDS["s4_2_ensamble"]`), como describe el material; (4) `model` es el ensamble que devuelve `train_ensemble` y `N` debe coincidir con su número de miembros (si no, `ValueError`); `x` puede ser (D,) o (n, D); (5) la predicción del ensamble es el signo del puntaje medio (las `predictions` de D6). **Agregado en T8 (2026-11-28, acordado con P1; pendiente de revisión de P3):** si `lstsq` lanza `LinAlgError`, `s4_2_minimos_cuadrados` calcula la misma solución de norma mínima con una SVD explícita (`s4_2_minimos_cuadrados_svd`) y el mismo umbral de `lstsq` (ε · max(filas, columnas) · s_max). En macOS arm64, el LAPACK de Apple Accelerate no converge con un miembro de §4.4 (partición 7, N = 100, miembro 18: matriz de 1804 × 195 con rango 126) y la ejecución de T8 se detuvo; en Linux, con OpenBLAS, `lstsq` sí lo resuelve. Con los demás miembros de esa partición, la SVD coincide con `lstsq` (diferencia relativa ≤ 7·10⁻¹³) y da las mismas predicciones de prueba. Dos pruebas nuevas en `s4-2-pruebas` (18 en total). |
 | D12 | 5 | T7 | **Propuesto por P3 en T7 (2026-11-27); pendiente de revisión de P2.** Protocolo de §4.4 en lo que el enunciado no fija. (1) Las 10 particiones 70/30 de T3 (semillas 4500–4509), con `l2=USE_L2`; en la partición i, las tres N comparten los datos y la semilla que reparte las filas entre los miembros (`SEEDS["s4_4_evaluacion"] + i`). (2) El ECE principal es el de D6 sin cambios: varianza normalizada min-max sobre el 30 % de prueba y 10 cubetas. La varianza tiene una cola larga, sobre todo con N = 1000, donde cada miembro tiene unas 180 filas para unos 196 pesos (D11): en una exploración previa con las particiones 4500 y 4501 (fuera del notebook, no registrada como resultado), más del 97 % de las observaciones cayó en la cubeta [0.9, 1] con los tres N y el ECE quedó cerca de la tasa de error. Por eso se agregan, como análisis de sensibilidad, el mismo ECE con `u_range` = (mínimo, percentil 99 de la varianza de prueba), que no usa etiquetas, y, como complementos, la correlación de Pearson (D6), la tasa de aciertos y la varianza media de las predicciones correctas e incorrectas. (3) El tiempo es el reloj de pared de tres etapas: entrenar (70 %), evaluar (30 %) y calcular el ECE, más su suma. No incluye la carga ni el preprocesamiento, que son iguales para las tres N y se reportan aparte. Antes de medir se hace un calentamiento de BLAS, el orden de las N se sortea en cada partición con `SEEDS["s4_4_evaluacion"]` y la celda imprime el procesador y la biblioteca BLAS. (4) La prueba sigue la interpretación de D7. |
 
 ## Acuerdos vigentes
@@ -600,6 +612,8 @@ indicadas del PDF; cada fila indica si ya hay acuerdo.
 - Ensamble de §4.2 (T5, D11): miembros de mínimos cuadrados con una salida y objetivos ±1, solución de
   norma mínima (`lstsq`), particiones disjuntas aleatorias con `SEEDS["s4_2_ensamble"]`, `model` =
   ensamble entrenado y predicción por el signo del puntaje medio.
+- Respaldo de §4.2 (T8, D11): si `lstsq` no converge, la misma solución de norma mínima con una SVD
+  explícita y el mismo umbral (Accelerate en macOS falla con un miembro de §4.4).
 - §4.1 (T4): sin normalización L2 (`USE_L2 = False`), decidido con la regla de T0 sobre 30 corridas
   emparejadas; K = 1 y calibración única por tratamiento con la misma rejilla.
 - §4.4 (T7, D7 y D12; propuestas por P3, pendientes de revisión de P2): 10 particiones 70/30 de T3 con
@@ -651,3 +665,4 @@ indicadas del PDF; cada fila indica si ya hay acuerdo.
 Al integrar cada tarea, agregar una fila y actualizar las casillas, el trabajo
 en curso y los acuerdos. Registrar las verificaciones realmente ejecutadas y
 cualquier bloqueo; no copiar resultados sin reproducirlos.
+| 2026-11-28 | P1 (T8, rama `p1/t8-ejecucion-final`) | **Entorno:** macOS 26.6.2 arm64, Apple M2 Pro (10 núcleos, 16 GB), Python 3.15.0 en el `.venv`; `pip freeze` coincide con `requirements.txt` (solo falta `pywinpty`, de Windows) y `pip check` sale limpio. **Primera ejecución** (2026-11-27, `jupyter nbconvert --execute` desde un kernel limpio, sin `TP3_QUICK`): se detuvo a los 18 min en `s4-4-experimento` con `LinAlgError: SVD did not converge in Linear Least Squares`. Diagnóstico fuera del notebook: el LAPACK de Apple Accelerate (el de NumPy en macOS) no resuelve un solo miembro de los 11 100 de §4.4 (partición 7, N = 100, miembro 18; 1804 × 195, rango 126), siempre igual; `pinv` y los controladores de SciPy con su umbral por omisión dan pesos de norma entre 10¹¹ y 10¹², así que no sirven. Acordado con P1: SVD de respaldo con el umbral de `lstsq` (D11), con dos pruebas; se comprobó que las pruebas fallan con cinco errores introducidos a propósito (respaldo con ceros, umbral de 10⁻¹⁵, sin umbral, V sin transponer y sin capturar el error). Commit `da6bbd7`. **Ejecución final** (2026-11-27, desde `da6bbd7`, kernel limpio, sin `TP3_QUICK`, 18 min 14 s; salida fuera del repositorio): sin errores ni avisos en stderr; 21/21 pruebas de §1, 8/8 de §2, 15/15 de §3, 21/21 de §4 (datos), 10/10 de §4.1, 18/18 de §4.2, 13/13 de §4.3 y 13/13 de §4.4. Resultados: §2 elige M = 4, `max_weights` = 2, α = 0.5, γ = 0 (20/20 semillas, época 38), igual que en Linux y Windows; §3, todos los números de `s3-analisis` sin cambios; §4.1, F1 0.9427 ± 0.0020 sin L2 y 0.9382 ± 0.0020 con L2 (Wilcoxon p = 1.86·10⁻⁹), igual que en T4; §4.4, ECE, aciertos, correlaciones y pruebas iguales a los de T7 en Linux, tiempos totales 0.77, 1.03 y 2.04 s con N = 10, 100 y 1000. **Captura de §1:** `s0-config`, `s1-mlp-clase` y `s1-pruebas` ejecutadas en PyCharm (macOS, *IDE-Managed Server* con el `.venv`) el 2026-11-28: 21/21 pruebas; la persona P1 tomó el pantallazo y se adjuntó a `s1-captura-entrenamiento`. Las salidas que PyCharm guardó en el notebook se descartaron después de comprobar que solo cambiaban salidas. **Markdown:** redactados `s2-analisis` y `s4-1-analisis`; en `s3-analisis`, solo la cabecera; en `s4-4-analisis`, cabecera, párrafo de tiempos, conclusión y «196» → 197 pesos; en `s4-4-planteamiento`, el costo en el M2 Pro. **Notebook versionado:** el de la ejecución final con esos cambios de Markdown aplicados encima (se comprobó que las celdas y el código son idénticos a `da6bbd7`; `nbformat.validate` sin errores). Exportadas a `results/figures/` las 11 figuras de la ejecución (`<celda>_<n>.png`) y la captura (`s1_pruebas_pycharm.png`); las tablas quedan en el notebook. | P2 y P3 revisan (ver «Siguiente acción»); empieza T9. |
