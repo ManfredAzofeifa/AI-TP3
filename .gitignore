@@ -52,3 +52,6 @@ htmlcov/
 *.toc
 *.xdv
 _minted-*/
+
+# ZIP de entrega: se arma con submission/armar_entrega.sh y no se versiona.
+submission/*.zip
