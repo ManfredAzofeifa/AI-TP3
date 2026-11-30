@@ -4,7 +4,7 @@
 \subsection{Conjuntos de datos}
 
 El enunciado pide una función \cod{generar_datos_R2} que no se entregó; el docente autorizó generar los
-datos con scikit-learn. Cada conjunto tiene 300 observaciones, 150 por clase, con $X$ de $n \times 2$ y
+datos con scikit-learn. Cada conjunto tiene 300 observaciones, 150 por clase, generadas con \cod{random_state} = 3100, con $X$ de $n \times 2$ y
 $T$ de $n \times 1$ (1 = clase positiva), la forma que espera la red con $K = 1$:
 \begin{itemize}
   \item \textbf{Linealmente separable:} \cod{make_blobs} con centros $(-2, -2)$ y $(2, 2)$ y desviación
@@ -21,7 +21,7 @@ cuando los datos son separables. \cod{s3_es_linealmente_separable} resuelve ese 
 \cod{scipy.optimize.linprog}: da verdadero para el primer conjunto y falso para el segundo.
 
 \paragraph{Partición.} \cod{train_test_split}, como pide el enunciado: 80~\% de entrenamiento (240
-observaciones) y 20~\% de validación (60), estratificada por clase, con 120 y 30 de clase 1. Es la misma
+observaciones) y 20~\% de validación (60), estratificada por clase y con la misma semilla, con 120 y 30 de clase 1. Es la misma
 partición para las cuatro redes de cada escenario (\cref{fig:s3-datos}). Las entradas no se
 estandarizan: ambos conjuntos están centrados cerca de 0 y en un rango de pocas unidades, donde la
 tangente hiperbólica no se satura con los pesos iniciales.
@@ -45,7 +45,7 @@ pasan.
   \caption{Pruebas de las funciones de la \cref{sec:r2} (15 en total).}
   \label{tab:s3-pruebas}
   \small
-  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.31\linewidth}
       >{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
     \toprule
     Función & Prueba & Resultado esperado \\
@@ -176,14 +176,14 @@ $|y^o_m| \le 1$, así que los pesos de salida pueden cambiarlo a lo sumo $(M + 1
 $M = 2$ y $\alpha = 0.01$ eso es 0.03 por época y 1.5 en 50 épocas; con $M = 20$, 0.21 por época y 10.5
 en total. Con el mismo $\alpha$, la red pequeña está obligada a aprender más despacio: para que la salida
 cambie a una velocidad parecida, $\alpha$ debe crecer cuando $M$ disminuye, aproximadamente en proporción
-inversa a $M$.
+inversa a $M + 1$.
 
 \paragraph{Experimento complementario.} Se entrenaron las redes con $M = 2$ y $M = 20$, sin momentum, con
 cinco valores de $\alpha$ y las mismas épocas, partición, semillas y \maxw{}
 (\cref{tab:s3-alpha,fig:s3-alpha}). En los dos tamaños el MSE final baja al aumentar $\alpha$, y $M = 2$
 necesita $\alpha = 0.1$ para llegar a lo que $M = 20$ logra con $\alpha = 0.01$: 0.023 frente a 0.017 en
-el separable y 0.12 frente a 0.13 en el no separable. Una capa oculta diez veces menor necesita un
-$\alpha$ unas diez veces mayor; en sentido inverso, una red grande admite, o necesita, un $\alpha$ menor
+el separable y 0.12 frente a 0.13 en el no separable. Con $\alpha = 0.03$ todavía no llega (0.089 y 0.18), así
+que el factor está entre 3 y 10, compatible con el cociente $(20 + 1)/(2 + 1) = 7$ del argumento; en sentido inverso, una red grande admite, o necesita, un $\alpha$ menor
 para no dar pasos excesivos. Hasta $\alpha = 0.3$ no apareció inestabilidad en 50 épocas. LeCun et al.\
 \cite[sec.~4.7]{lecun1998} recomiendan igualar la velocidad de aprendizaje de los pesos, con tasas que
 dependan del número de entradas de cada unidad; su regla concreta es para descenso del gradiente sin la
@@ -229,8 +229,8 @@ más neuronas una capa oculta puede aproximar fronteras más complejas \cite{hor
 El recorte agrega un límite. Con $|w| \le \maxw$ y $|y^o_m| \le 1$, $|a^s| \le (M + 1)\maxw$. Con $M = 2$
 y $\maxw = 1$, la salida queda entre $\sigma(-3) \approx 0.047$ y $\sigma(3) \approx 0.953$, y aun
 clasificando todo bien el MSE no puede bajar de $(1 - \sigma(3))^2 \approx 2.2 \cdot 10^{-3}$; con
-$M = 20$ el límite, $|a^s| \le 21$, no restringe en la práctica. En la época 50 ese piso todavía no se
-alcanza (el menor MSE de $M = 2$ es 0.015, con $\alpha = 0.3$), pero con más épocas limitaría a la red
+$M = 20$ el límite, $|a^s| \le 21$, no restringe en la práctica. En la época 50 las medianas todavía
+están lejos de ese piso (la menor de $M = 2$ es 0.015, con $\alpha = 0.3$), pero con más épocas limitaría a la red
 pequeña.
 
 Además, $M = 20$ da resultados más estables entre semillas: en el no separable con $\gamma = 0.9$, la
