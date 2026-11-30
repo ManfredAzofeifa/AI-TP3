@@ -63,7 +63,8 @@ AI-TP3/
 │   ├── figures/.gitkeep
 │   └── tables/.gitkeep
 └── submission/
-    └── .gitkeep                     # Reserva de entrega; sin PDF ni ZIP final
+    ├── INSTRUCCIONES.md             # Instrucciones que van dentro del ZIP
+    └── armar_entrega.sh             # Arma TP3_redes_neuronales.zip (sin los CSV)
 ```
 
 Se conservan las carpetas principales del TP1 y se agrega `data/` para
@@ -88,7 +89,7 @@ sirvan a otra persona pueden guardarse en `results/raw/`, que también se
 versiona. Las respuestas y el análisis se mantienen en el notebook.
 
 `docs/report/` recibe el informe LaTeX de T9 y `submission/` el ZIP de entrega
-(fuentes LaTeX, PDF y notebook).
+(fuentes LaTeX, PDF y notebook), que se arma con `bash submission/armar_entrega.sh`.
 
 ## Entorno
 

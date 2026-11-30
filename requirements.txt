@@ -1,9 +1,7 @@
-# Entorno acordado en T0 (2026-11-23): Python 3.15.0 (ver .python-version).
-# Versiones exactas tomadas del entorno de P1 (macOS arm64). Con PyYAML 6.0.4,
-# las 111 dependencias tienen ruedas para Python 3.15 en Linux x64, Windows x64
-# y macOS arm64 (comprobado con `pip install --dry-run --only-binary=:all:`).
-# Cada persona instala exactamente este archivo; no cambiar versiones sin
-# registrarlo en JOURNAL.md.
+# Entorno de referencia: Python 3.15.0, con las versiones exactas con las que se
+# ejecutó el notebook (macOS arm64). Con PyYAML 6.0.4, las 111 dependencias tienen
+# ruedas para Python 3.15 en Linux x64, Windows x64 y macOS arm64 (comprobado con
+# `pip install --dry-run --only-binary=:all:`).
 
 # Bibliotecas usadas por el notebook.
 matplotlib==3.11.2
@@ -16,10 +14,10 @@ scipy==1.18.1
 ipykernel==7.4.0
 jupyterlab==4.6.6
 
-# Diferencias y fusiones del notebook por celdas (ver CONTRIBUTING.md).
+# Diferencias y fusiones del notebook por celdas.
 nbdime==4.0.4
 
-# Dependencias transitivas fijadas para que los tres entornos coincidan.
+# Dependencias transitivas fijadas para que el entorno sea reproducible.
 anyio==4.16.0
 appnope==1.0.0; sys_platform == "darwin"
 argon2-cffi==25.1.0
