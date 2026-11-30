@@ -12,8 +12,8 @@
     depende mucho de los pesos iniciales, y con $\maxw = 1$ no converge ninguna corrida.
   \item \textbf{Datos en $\mathbb R^2$.} En 50 iteraciones con $\alpha = 0.01$, más neuronas ocultas y el
     momentum reducen el error de entrenamiento en todos los casos comparables, sin sobreajuste. Con
-    AdaGrad, una capa oculta diez veces menor necesita un $\alpha$ unas diez veces mayor para avanzar al
-    mismo ritmo. La literatura no da una regla para fijar $M$ solo a partir de $D$: el tamaño adecuado
+    AdaGrad, $\alpha$ debe crecer aproximadamente en proporción inversa a $M + 1$ para avanzar al mismo
+    ritmo: con $M = 2$ hizo falta un $\alpha$ entre 3 y 10 veces mayor que con $M = 20$. La literatura no da una regla para fijar $M$ solo a partir de $D$: el tamaño adecuado
     depende también de las muestras, las salidas y la complejidad de la frontera, y debe calibrarse.
   \item \textbf{Normalización L2.} Sobre UNSW-NB15, la normalización L2 por fila empeora el F1 de la clase
     ataque en las 30 corridas emparejadas ($0.9382$ frente a $0.9427$, Wilcoxon $p = 1.9 \cdot 10^{-9}$),

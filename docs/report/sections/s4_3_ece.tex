@@ -25,8 +25,11 @@ correlación de Pearson entre incertidumbre y tasa de aciertos.
     incertidumbre, menos aciertos.
   \item \textbf{Cubetas.} 10 de igual ancho en $[0, 1]$, como en la figura del material, configurables. La
     cubeta $B_m$ cubre $[(m-1)/n_b, m/n_b)$ y la última incluye el 1.
-  \item \textbf{Firma.} La tasa de aciertos necesita las predicciones, que la firma
-    \cod{calculate_expected_calibration_error(X, y, uncertainties)} no recibe. Se agrega el parámetro
+  \item \textbf{Firma.} La tasa de aciertos necesita las predicciones, que la firma pedida no recibe:
+    \begin{center}
+      \cod{calculate_expected_calibration_error(X, y, uncertainties)}
+    \end{center}
+    Se agrega el parámetro
     \cod{predictions}: las etiquetas que el ensamble predice a partir de la salida de su última capa antes
     de la activación, como pide el enunciado; ese cálculo pertenece a la \cref{sec:ensamble}. $X$ se
     conserva por la firma pedida y solo se usa para verificar el número de observaciones.
@@ -36,16 +39,16 @@ correlación de Pearson entre incertidumbre y tasa de aciertos.
 
 \cod{uncertainty_to_confidence} convierte la incertidumbre en confianza; \cod{calibration_bins} reparte
 las confianzas en cubetas y calcula su tamaño, confianza media y tasa de aciertos;
-\cod{calculate_expected_calibration_error} calcula el ECE y \cod{uncertainty_accuracy_correlation}, la
-correlación de Pearson. Las 13 pruebas (\cref{tab:s4-3-pruebas}) usan datos construidos a mano y pasan.
+\cod{calculate_expected_calibration_error} calcula el ECE, y la correlación de Pearson se obtiene con
+\cod{uncertainty_accuracy_correlation}. Las 13 pruebas (\cref{tab:s4-3-pruebas}) usan datos construidos a mano y pasan.
 
 \begin{table}[H]
   \centering
   \caption{Pruebas del ECE (13 en total).}
   \label{tab:s4-3-pruebas}
   \small
-  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.3\linewidth}
-      >{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.27\linewidth}@{}}
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.41\linewidth}
+      >{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.23\linewidth}@{}}
     \toprule
     Función & Prueba & Resultado esperado \\
     \midrule
@@ -56,9 +59,9 @@ correlación de Pearson. Las 13 pruebas (\cref{tab:s4-3-pruebas}) usan datos con
     \cod{calibration_bins} & Confianzas $[0.05, 0.15, 0.15, 1]$, aciertos $[1, 0, 1, 1]$ & Conteos 1, 2 y 1
       en $B_1$, $B_2$ y $B_{10}$; tasa 0.5 en $B_2$ \\
       & Confianza 1.2 & \cod{ValueError} \\
-    \cod{calculate_expected_calibration_error} & 4 observaciones con confianza 0.75 y 3 aciertos; 4 con 0.25
-      y 1 & $\mathrm{ECE} = 0$ \\
-      & 10 con confianza 0.95 y 8 aciertos; 10 con 0.55 y 5 & $0.5 \cdot 0.15 + 0.5 \cdot 0.05 = 0.10$ \\
+    \cod{calculate_expected_calibration_error} & 4 observaciones con confianza 0.75 y~3 aciertos; 4 con 0.25
+      y~1 & $\mathrm{ECE} = 0$ \\
+      & 10 con confianza 0.95 y 8 aciertos; 10 con 0.55 y~5 & $0.5 \cdot 0.15 + 0.5 \cdot 0.05 = 0.10$ \\
       & Confianza 1 y todas incorrectas & $\mathrm{ECE} = 1$ \\
       & Incertidumbres $[0, 10]$ sin rango, la primera correcta & $\mathrm{ECE} = 0$ (normaliza y
       orienta) \\

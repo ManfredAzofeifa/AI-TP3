@@ -73,9 +73,10 @@ divide cada paso entre la raíz de los gradientes acumulados, un factor constant
 el entrenamiento.
 
 \paragraph{Delta de salida.} Con $\delta^s_{ij} = \partial E / \partial a^s_{ij}$ y el jacobiano de la
-softmax, $\partial y_{ik} / \partial a_{ij} = y_{ik}(\mathbb 1[k = j] - y_{ij})$, la regla de la cadena da
+softmax, $\partial y_{ik} / \partial a_{ij} = y_{ik}(\mathbf 1[k = j] - y_{ij})$, donde $\mathbf 1[k = j]$ es la función
+indicadora (1 si $k = j$ y 0 si no), la regla de la cadena da
 \begin{equation}
-  \delta^s_{ij} = \sum_{k=1}^{K} e_{ik}\, y_{ik}\,(\mathbb 1[k = j] - y_{ij})
+  \delta^s_{ij} = \sum_{k=1}^{K} e_{ik}\, y_{ik}\,(\mathbf 1[k = j] - y_{ij})
   = y_{ij}\Big(e_{ij} - \sum_{k=1}^{K} e_{ik}\, y_{ik}\Big).
 \end{equation}
 Como $\sum_j y_{ij} = 1$, cada fila de $\delta^s$ suma cero. Con $K = 1$, la misma fórmula con
@@ -129,7 +130,7 @@ límite.
 Las 21 pruebas de la \cref{tab:s1-pruebas} usan redes pequeñas y valores calculables a mano. La prueba
 central compara el gradiente de \cod{backpropagate_deltas} con un gradiente numérico de \cod{get_error}
 por diferencias centrales, $(E(w + h) - E(w - h)) / 2h$ con $h = 10^{-6}$, peso por peso. Se comprobó que
-fallan si se introducen ocho errores: delta de salida sin el jacobiano, derivada de la sigmoide en la capa
+las pruebas detectan ocho errores introducidos a propósito: delta de salida sin el jacobiano, derivada de la sigmoide en la capa
 oculta, otra escala del error, sin momentum, sin acumular $G$, sin recorte, retropropagación por la fila del
 sesgo y umbral estricto en \cod{predict}.
 
@@ -138,7 +139,7 @@ sesgo y umbral estricto en \cod{predict}.
   \caption{Pruebas unitarias de la red (21 en total).}
   \label{tab:s1-pruebas}
   \small
-  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.2\linewidth}
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.23\linewidth}
       >{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
     \toprule
     Función & Prueba & Resultado esperado \\

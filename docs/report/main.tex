@@ -36,8 +36,12 @@
 \setlist{itemsep=2pt,topsep=4pt}
 \setlength{\parskip}{3pt}
 
-% Identificadores de código: monoespaciados y con cortes de línea permitidos.
-\DeclareUrlCommand\cod{\urlstyle{tt}}
+% Identificadores de código: monoespaciados y sin cortes de línea, para que ningún nombre se parta
+% (xurl permite cortar los URL en cualquier carácter; aquí solo se corta después de la coma de
+% una firma, entre parámetros).
+\DeclareUrlCommand\cod{\urlstyle{tt}\def\UrlBreaks{\do\,}\def\UrlBigBreaks{}}
+% Margen de estiramiento para los párrafos con nombres de código largos que ya no se cortan.
+\setlength{\emergencystretch}{3em}
 \newcommand{\maxw}{\texttt{max\_weights}}
 \newcommand{\softmax}{\operatorname{softmax}}
 
